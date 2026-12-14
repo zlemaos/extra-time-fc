@@ -223,7 +223,7 @@ footer b { color:var(--sub); letter-spacing:.04em }
 .warn i { color:#221b12; background:var(--gold); border-radius:50%; padding:1px 6px; font:800 14px var(--digits) }
 .extra { border-left:1px solid #ffffff2d; padding-left:19px; margin-right:15px; gap:7px; color:var(--sub) }
 .extra.lit { color:var(--gold); text-shadow:0 0 12px #ffce4c55 }
-.home { display:grid; grid-template-columns:minmax(234px, .86fr) minmax(392px,1.69fr) minmax(331px,1.15fr); gap:var(--gap); align-items:stretch }
+.home { display:grid; grid-template-columns:minmax(268px, .98fr) minmax(380px,1.62fr) minmax(320px,1.12fr); gap:var(--gap); align-items:stretch }
 .squad { padding:13px 12px 11px; display:flex; flex-direction:column }
 .squad h2 { padding-left:5px }
 .squad .heading { gap:4px }
@@ -234,11 +234,17 @@ footer b { color:var(--sub); letter-spacing:.04em }
 .portrait { aspect-ratio:1; object-fit:contain; width:54px; flex:none; border-radius:8px; image-rendering:pixelated }
 .squadrow .portrait,.duelist .portrait,.turn .portrait,.mini .portrait,.mkt-head .portrait,.mkt-sell-row .portrait { background:radial-gradient(circle at 50% 35%,#223958,#0c1729 82%); border:1px solid #35507055 }
 .card .portrait { background:none; border:none; border-radius:0 }
-.squadrow { flex:1; width:100%; min-height:42px; justify-content:flex-start; padding:0 7px; text-align:left; gap:8px; border-radius:7px; transition:background .15s,border-color .15s }
+.squaditem { display:flex; align-items:stretch; gap:4px; width:100% }
+.squaditem + .squaditem { border-top:1px solid #34446161 }
+.squadrow { flex:1; min-width:0; width:100%; min-height:42px; justify-content:flex-start; padding:0 7px; text-align:left; gap:7px; border-radius:7px; transition:background .15s,border-color .15s }
 .squadrow + .squadrow:not(.on) { border-top-color:#34446161 }
-.squadrow .portrait { width:38px; align-self:center }
-.squadrow strong { margin-right:auto; font-size:14px; letter-spacing:-.03em }
+.squadrow .portrait { width:36px; align-self:center }
+.squadrow strong { margin-right:auto; font-size:13.5px; letter-spacing:-.03em; min-width:0 }
 .squadrow.on,.mini.on,.duel.on { background:linear-gradient(105deg,#184d49,#112f42); border-color:#42e4ba; box-shadow:inset 3px 0 var(--mint),0 4px 12px #00141c55 }
+.inline-swap { flex:none; min-width:44px; padding:0 8px; border-radius:7px; font-size:12px; font-weight:800; color:var(--mint); background:#113639; border-color:#2b8c7c; white-space:nowrap; transition:background .15s,border-color .15s }
+.inline-swap:hover { background:#184e4b; border-color:var(--mint) }
+.inline-swap.pos { color:#8ed4ff; background:#142b47; border-color:#3a74a8 }
+.inline-swap.pos:hover { background:#1c3d64; border-color:#7cc8ff }
 .role,.grade,.lvl,.route { font-family:var(--digits); font-weight:800; white-space:nowrap; letter-spacing:0 }
 .role,.grade { text-align:center; vertical-align:middle; display:inline-block; font-size:12px; color:#081425; line-height:1.45; padding:1px 4px; border-radius:4px }
 .role { min-width:29px }
@@ -637,6 +643,8 @@ textarea { resize:vertical; font:13px/1.4 monospace; word-break:break-all }
   .toggle { padding:6px; font-size:13px; gap:4px }
   .toggle svg { display:none }
   .squad { gap:0 6px }
+  .squaditem { gap:3px }
+  .inline-swap { min-width:38px; padding:0 6px; font-size:11px }
   .squadrow { gap:4px; display:grid; grid-template-columns:29px 1fr auto; padding:3px; min-height:57px }
   .squadrow:has(.suspension) { min-height:79px; flex-basis:auto }
   .squadrow .portrait { width:29px; grid-area:1/1/3; align-self:center }
@@ -798,7 +806,7 @@ dialog[data-sheet=seasonPicker] { width:min(670px,96vw) }
 }
 
 .quick-roster { display:none }
-.quick-swap { padding:10px 13px; border-bottom:1px solid var(--line) }
+.quick-swap { display:none; padding:10px 13px; border-bottom:1px solid var(--line) }
 .swap-pills { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr)); gap:5px; margin-top:6px }
 .swap-pills button { min-height:46px; flex-direction:column; gap:2px; padding:5px; font-size:13px; word-break:keep-all }
 .swap-pills small { color:var(--mint); font-size:12px }
@@ -818,7 +826,7 @@ dialog[data-sheet=seasonPicker] { width:min(670px,96vw) }
   .quick-roster small { font-size:11px }
   .quick-roster button[aria-pressed=true] { background:#103a39; color:var(--mint); border-color:var(--mint) }
   .quick-roster button[aria-pressed=true] small { color:inherit }
-  .quick-swap { padding:7px 9px }
+  .quick-swap { display:block; padding:7px 9px }
   .formation-pills button { font-size:12px }
   .fixture.lg-bar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
   .fixture.lg-bar :is(.secondary,.kickoff,.foe) { width:100%; min-width:0; padding-inline:4px }
@@ -2640,8 +2648,16 @@ function lineupSwap(g,v){
  if(!Number.isInteger(v)||v<0)return null;
  const s=Math.floor(v/10),j=v%10;
  if(s>=g.starters.length||!g.starters[s]||!g.bench[j]||g.bench[j].ban>0)return null;
- if(fiveSide(g)&&(s===4)!==(playerDef(g.bench[j]).role===4))return null;
  return exchange(g,s,j,swapRole(g,s,g.bench[j]));
+}
+function swapStarters(g,v){
+ if(!Number.isInteger(v)||v<0)return null;
+ const a=Math.floor(v/10),b=v%10;
+ if(a===b||a>=g.starters.length||b>=g.starters.length||!g.starters[a]||!g.starters[b])return null;
+ const pa=g.starters[a],pb=g.starters[b],roleA=pa.slotRole,roleB=pb.slotRole;
+ g.starters[a]=pb;g.starters[b]=pa;
+ pb.slotRole=roleA;pa.slotRole=roleB;
+ return {a,b,pa,pb};
 }
 function exchange(g,s,j,role=g.starters[s].slotRole){
  const out=g.starters[s],inn=g.bench[j];
@@ -2732,7 +2748,7 @@ function limitLegacyTime(g){
   m.seq.length=Math.min(m.seq.length,first+Math.max(remaining,Number(g.phase==='match')));
   for(const item of m.seq.slice(first))item.min=Math.min(item.min,end);
  }
- if(m.scene.extra&&m.last&&remaining<=m.seq.length-pending)m.last.next='';
+ if(m.scene.extra&&m.last&&m.last.next!=='페널티킥'&&remaining<=m.seq.length-pending)m.last.next='';
 }
 function stoppageTime(g){
  if(g.time||g.rv===9||legacy)return Math.min(g.time,EXTRA_MINUTES);
@@ -2848,7 +2864,7 @@ function arrange(g){
  s.variant=h;
  const middle=s.lane===1,wide=s.lane!==1;
  // Separate direct free kicks (central dead-ball wall) from aerial corner/cross/diagonal duels cleanly.
- if(!rv9)s.inMatchPk=s.restart?s.restart==='draw_pk':!!(s.inMatchPk||s.setpiece&&m.at>0&&(h>>>8)%5===0);
+ s.inMatchPk=s.restart?s.restart==='draw_pk':!rv9&&!!(s.inMatchPk||s.setpiece&&m.at>0&&(h>>>8)%5===0);
  if(s.inMatchPk){
   m.setpiece=s.setpiece=false;
   s.hint=(h>>>16)%3;
@@ -4243,7 +4259,7 @@ function resolve(g,b,idx){
      anim.header=anim.volley=false;
     }else if(!pass&&drive&&failure<45){
      title='돌파 저지';anim.stolen=anim.dribbleCut=true;
-    }else if(!pass&&drive&&failure<65&&(!s.extra||extraRoom(m)>0)){
+    }else if(!pass&&drive&&failure<65&&m.chain<2&&(!s.extra||extraRoom(m)>0)){
      const box=['cutback_zone','byline','cross_header','pivot','loose','round_gk'].includes(s.situation)||op.route==='round_gk';
      anim.nonGoalWin=anim.foulWon=true;
      anim.restart=box?'draw_pk':'draw_foul';
@@ -4385,35 +4401,75 @@ function finish(g,b){
  else{g.phase=win?'champion':'out';if(win)b.wins++}
 }
 const directives=['balanced','counter','tempo'];
+const DEADBALL_NEXT=['페널티킥','직접 프리킥','프리킥','코너킥','상대 프리킥'];
 function canDirect(g){
  const m=g.m;
- return g.phase==='comment'&&!m.pk&&!!(m.last.next||m.at+1<m.seq.length);
+ return g.phase==='comment'&&!m.pk&&!DEADBALL_NEXT.includes(m.last?.next)&&!!(m.last.next||m.at+1<m.seq.length);
+}
+function flowKind(l){
+ if(!l)return 'def_stop';
+ if(!l.attack&&!l.anim.goal)return 'def_stop';
+ if(l.attack&&l.next)return 'atk_chain';
+ if(l.attack&&!l.anim.goal)return 'atk_stopped';
+ return l.attack?'after_scored':'after_conceded';
+}
+function flowOptions(g){
+ const l=g.m?.last,k=flowKind(l);
+ if(k==='def_stop')return [
+  ['⚡ 역습 (공격)',`${l.next?'빠른 역습 연결':'역습 전환'} · 뒷공간 위험`,'counter'],
+  ['⚖️ 균형 (운영)','흐름 유지 · 추가 위험 없음','balanced'],
+  ['🛡️ 템포조절 (시간끌기)',`${l.next?'대형 정비':'시간 소모'} · 압박 주의`,'tempo']
+ ];
+ if(k==='atk_chain')return [
+  ['🔥 파상 공세 (공격)','빠른 템포 몰아치기 · 뒷공간 위험','counter'],
+  ['⚖️ 균형 (운영)','흐름 유지 · 추가 위험 없음','balanced'],
+  ['🛡️ 침착한 전개 (운영)','안정적 대형 유지 · 압박 주의','tempo']
+ ];
+ if(k==='atk_stopped')return [
+  ['🔥 전방 압박 (재탈환)','상대 빌드업 압박 · 뒷공간 위험','counter'],
+  ['⚖️ 균형 (운영)','수비 복귀 · 추가 위험 없음','balanced'],
+  ['🛡️ 수비 정비 (시간끌기)','라인 내리고 지연 · 압박 주의','tempo']
+ ];
+ if(k==='after_scored')return [
+  ['🔥 추가골 압박 (공격)','기세 몰아 전방 압박 · 뒷공간 위험','counter'],
+  ['⚖️ 균형 (운영)','흐름 유지 · 추가 위험 없음','balanced'],
+  ['🛡️ 템포조절 (시간끌기)','라인 안정·시간 소모 · 압박 주의','tempo']
+ ];
+ return [
+  ['🔥 라인 올리기 (만회)','적극 공세 전환 · 뒷공간 위험','counter'],
+  ['⚖️ 균형 (운영)','침착하게 재정비 · 추가 위험 없음','balanced'],
+  ['🛡️ 안정 운영 (재정비)','추가 실점 방지 · 압박 주의','tempo']
+ ];
 }
 function directPlay(g,mode){
- const m=g.m,attack=mode==='counter',leading=m.score[0]>m.score[1];
+ const m=g.m,attack=mode==='counter',leading=m.score[0]>m.score[1],k=flowKind(m.last);
  const success=rnd(g,100)<(attack?60:leading?72:64);
  if(m.last.next){
-  return success?{bonus:6,label:attack?'⚡ 빠른 전환으로 공간 확보!':'🛡️ 침착하게 대형 정비!'}:
-   {bonus:-8,label:attack?'⚠️ 뒷공간 노출!':'⚠️ 전방 압박에 고전!'};
+  const okLbl=attack?(k==='def_stop'?'⚡ 빠른 역습으로 공간 확보!':'🔥 파상 공세로 수비 균열!'):'🛡️ 침착하게 대형 정비!';
+  const badLbl=attack?'⚠️ 뒷공간 노출!':'⚠️ 전방 압박에 고전!';
+  return success?{bonus:6,label:okLbl}:{bonus:-8,label:badLbl};
  }
  const next=m.seq[m.at+1];
  if(!success){
   next.attack=false;
-  return {situation:attack?'counter':'high_press',bonus:-10,label:attack?'⚠️ 뒷공간 노출!':'⚠️ 전방 압박에 볼 헌납!'};
+  const badLbl=attack?(k==='atk_stopped'?'⚠️ 전방 압박 뚫림! 뒷공간 노출!':'⚠️ 뒷공간 노출!'):'⚠️ 전방 압박에 볼 헌납!';
+  return {situation:attack?'counter':'high_press',bonus:-10,label:badLbl};
  }
  if(attack){
   next.attack=true;
-  return {situation:'counter',bonus:6,label:'⚡ 역습 전환 성공!'};
+  if(k==='def_stop')return {situation:'counter',bonus:6,label:'⚡ 역습 전환 성공!'};
+  if(k==='atk_stopped')return {situation:'high_press',bonus:6,label:'🔥 전방 압박 성공! 높은 위치에서 볼 탈취!'};
+  return {situation:'high_press',bonus:6,label:k==='after_scored'?'🔥 기세 몰아 전방 압박 성공!':'🔥 라인 올려 공격권 탈환!'};
  }
  if(!next.attack&&m.at+2<m.seq.length){
   m.at++;
-  return {bonus:0,label:'🛡️ 템포조절로 시간 소모! 상대 기회 한 번 차단'};
+  return {bonus:0,label:k==='atk_stopped'?'🛡️ 수비 정비로 시간 소모! 상대 기회 한 번 차단':'🛡️ 템포조절로 시간 소모! 상대 기회 한 번 차단'};
  }
  return next.attack?{bonus:3,label:'🛡️ 점유율을 지키며 공격 전개!'}:{bonus:8,label:'🛡️ 수비 대형 정비 완료!'};
 }
 function advance(g,b,mode){
  const m=g.m;
- const flow=mode==='balanced'?null:directPlay(g,mode);
+ const flow=mode==='balanced'||DEADBALL_NEXT.includes(m.last?.next)?null:directPlay(g,mode);
  if(m.buffs&&m.buffs.length){
   m.buffs=m.buffs.filter(bf=>{
    if(bf.fresh){bf.fresh=false;return true;}
@@ -4480,6 +4536,7 @@ function act(g,b,key,v){
    case 'examMoney':return exam(g,b,'money');
    case 'examTicket':return exam(g,b,'ticket');
    case 'swap':if(!lineupSwap(g,v))return false;g.fodder=-1;g.last=null;g.guard=false;return true;
+   case 'swapStarters':{const r=swapStarters(g,v);if(!r)return false;if(g.selTarget==='starter'&&g.sel===r.a)g.sel=r.b;g.fodder=-1;g.last=null;g.guard=false;return true;}
    case 'scoutPlayer':g.fodder=-1;return recruit(g,b,v);
    case 'scoutSign':g.fodder=-1;return recruit(g,b,v,true);
    case 'scoutCoach':g.fodder=-1;return hireCoach(g,b);
@@ -4504,7 +4561,8 @@ function act(g,b,key,v){
  }
  if(g.phase==='comment'&&key==='next'){
   const mode=v===undefined||v===0?'balanced':v;
-  if(!directives.includes(mode)||mode!=='balanced'&&!canDirect(g))return false;
+  const allowDir=!g.m.pk&&!!(g.m.last.next||g.m.at+1<g.m.seq.length);
+  if(!directives.includes(mode)||mode!=='balanced'&&!allowDir)return false;
   advance(g,b,mode);return true;
  }
  if(g.phase==='reward'&&key==='take'&&g.offer.includes(v)){nextRound(g,b,v);return true}
@@ -5322,7 +5380,7 @@ const League = (() => {
 return {version:'rv10',League,ARCH_PROFILE,examCost,roles,roleNames,stages,lanes,directions,formations,five,reading,GRADES,GRADE_CAP,EXAM_GATE,INHERIT_COST,STAT_KEYS,STAT_NAMES,FOOT_LABEL,CARRY_MEMBERS,READINESS,TEAM,LEAGUES,ARCHETYPES:ARCH,TRAITS:TRAIT_DESC,
  BANDS,CATALOG,COACHES,CLUBS,rules,tactics,skills,odds,EXAM_COST,EXAM_TICKET,MARKET_REFRESH_COST,MARKET_MAX_REFRESH,
  playerDef,coachDef,gradeName,maxGradeOf,maxCoachGrade,statsOf,card,coachCard,matchup,matchupInfo,lineupMatchups,opponentOf,sceneView,marketOf,sellValue,fodderCandidates,inheritCandidates,limitLegacyTime,EXTRA_MINUTES,
- BALANCE_REV,ROSTER_REV,EXTRA_SCENES,GH_COST,transferWindow,signingOdds,marketPrice,swapRole,lobRoute,shotTarget,record,newRun,link,preview,draw,examPreview,options,charges,pkRate,penaltyInput,ending,canDirect,directives,pkDone,relabel,act,migrateV1,addRosters,legacyEngine,scoutCeiling};
+ BALANCE_REV,ROSTER_REV,EXTRA_SCENES,GH_COST,transferWindow,signingOdds,marketPrice,swapRole,lobRoute,shotTarget,record,newRun,link,preview,draw,examPreview,options,charges,pkRate,penaltyInput,ending,canDirect,flowOptions,DEADBALL_NEXT,directives,pkDone,relabel,act,migrateV1,addRosters,legacyEngine,scoutCeiling};
 })();
 
 /* Portable ExtraTime FC backups. v2 codes replay the action trail; v1 codes and files replay
@@ -7868,7 +7926,7 @@ const fm2d = (function liveViewer() {
   }
 
   function createRally(scene, prevMin, opts) {
-    if (scene.pk || opts.still) return null;
+    if (scene.pk || scene.restart === 'draw_pk' || opts.still) return null;
     const { minute, attack, lane, players, oppPlayers, homeKit, awayKit, event } = scene;
     const wide = lane !== 1, aerial = scene.ballHeight === 'aerial';
     const cross = aerial && !attack;
@@ -8981,13 +9039,24 @@ const SFX = (() => {
     return `<div class="row coach">${portrait(p, true)}<div><h3><small>${title}</small> ${copy(d.name)} · ${p.age??d.age}세 ${grade(p.grade)}${p.pot?`<span class="pot-pill">명장 +${p.pot}</span>`:''}</h3><p>${effect(d)}</p></div></div>`;
   }
   function squad() {
+    const selStarter = g.selTarget === 'starter', selBench = g.selTarget === 'bench' && !(g.bench[g.sel]?.ban > 0);
     const row = (p, i, type) => {
       const active = g.selTarget === type && (type === 'coach' || g.sel === i);
       const boss = type === 'coach', d = boss ? coach(p) : player(p);
-      return btn(boss ? 'selectCoach' : type === 'bench' ? 'selectBench' : 'select',
+      const mainBtn = btn(boss ? 'selectCoach' : type === 'bench' ? 'selectBench' : 'select',
         `${boss ? '<b class="role boss">코치</b>' : role(type === 'bench' ? d.role : p.slotRole)}
         ${portrait(p, boss)}<strong>${copy(d.name)}${type==='starter'&&i===5?' <small class="mint">자유</small>':''}${suspension(p)}</strong>${grade(p.grade)}${boss ? '' : level(p.lv)}`,
         `squadrow ${active ? 'on' : ''}`, i, false, pressed(active));
+      if (boss) return mainBtn;
+      let swapBtn = '';
+      if (selStarter && type === 'starter' && i !== g.sel) {
+        swapBtn = btn('swapStarters', '위치', 'inline-swap pos', g.sel * 10 + i, false, `title="${nameOf(g.starters[g.sel])} ↔ ${nameOf(p)} 위치 변경"`);
+      } else if (selStarter && type === 'bench' && !(p.ban > 0)) {
+        swapBtn = btn('swap', '교체', 'inline-swap', g.sel * 10 + i, false, `title="${nameOf(g.starters[g.sel])} ↔ ${nameOf(p)} 교체"`);
+      } else if (selBench && type === 'starter') {
+        swapBtn = btn('swap', '투입', 'inline-swap', i * 10 + g.sel, false, `title="${nameOf(p)} 자리에 ${nameOf(g.bench[g.sel])} 투입"`);
+      }
+      return `<div class="squaditem">${mainBtn}${swapBtn}</div>`;
     };
     return `<aside class="squad panel"><div class="row heading"><h2>선수단</h2>${btn('catalog', '선수 도감', 'plain mint')}
       ${btn('scouts', art('card', 16) + (g.scouts.used ? '영입 완료' : '무료 영입'), 'recruit', '', g.scouts.used)}</div>
@@ -9081,16 +9150,22 @@ const SFX = (() => {
     (bench ? g.starters : g.bench).forEach((p,i) => {
       const s = bench ? i : g.sel, j = bench ? g.sel : i;
       const d = player(g.bench[j]), target = FC.swapRole(g,s,g.bench[j]);
-      if (g.bench[j].ban>0 || (s === 4) !== (d.role === 4)) return;
+      if (g.bench[j].ban>0) return;
       const fit = d.role === target ? 0 : d.altRoles.includes(target) ? 1 : 2;
       const before=FC.statsOf(g.starters[s],g.coach,g.starters[s].slotRole).ovr,after=FC.statsOf(g.bench[j],g.coach,target).ovr;
       options.push({fit,html:btn('swap',`<span>${s===5?'자유 ':''}${roles[bench?target:d.role]} · ${nameOf(p)} +${p.lv}</span><small>종합 ${before} → ${after}</small>`,'secondary',s*10+j)});
     });
+    if (!bench) {
+      g.starters.forEach((p,i) => {
+        if (i === g.sel) return;
+        options.push({fit:3,html:btn('swapStarters',`<span>위치 · ${i===5?'자유 ':''}${roles[p.slotRole]} ${nameOf(p)}</span><small>${roles[g.starters[g.sel].slotRole]} ↔ ${roles[p.slotRole]}</small>`,'secondary',g.sel*10+i)});
+      });
+    }
     options.sort((a,b) => a.fit-b.fit);
-    const label = bench ? '선발 투입' : '벤치 교체';
-    return `<div class="quick-swap"><small>${label} · 누르면 바로 교체</small>
+    const label = bench ? '선발 투입' : '교체 · 위치 변경';
+    return `<div class="quick-swap"><small>${label} · 누르면 바로 반영</small>
       ${options.length?`<div class="swap-pills">${options.map(o=>o.html).join('')}</div>`:
-      `<small> / ${bench&&g.bench[g.sel].ban?'출장 정지 중입니다.':`교체할 수 있는 ${slot===4?'골키퍼가':'필드 선수가'} 없습니다.`}</small>`}</div>`;
+      `<small> / ${bench&&g.bench[g.sel].ban?'출장 정지 중입니다.':'교체할 수 있는 선수가 없습니다.'}</small>`}</div>`;
   }
   function homeShape(){
     const p=g.starters[5];
@@ -9157,7 +9232,7 @@ const SFX = (() => {
     const zSlot = z.slotRole ?? player(z).role;
     const lock = live && (!g.m.subsLeft || g.m.pk);
     const st = FC.statsOf(choice, g.coach, r);
-    const wrongLine = (r===4)!==(d.role===4);
+    const wrongLine = false;
     const proposed = FC.matchupInfo(choice, z, m.attack, null, g.coach, opp.coach, r, zSlot);
     return `<section class="swap panel"><div class="row heading"><h2>${live ? `선수 교체 · ${g.m.subsLeft}회 남음` : '선발 교체'}</h2>
       <small>${role(r)} ${nameOf(a)} 교체 후보</small></div>
@@ -9291,12 +9366,12 @@ const SFX = (() => {
   function result() {
     const l = g.m.last, win = l.anim.nonGoalWin||l.attack === l.anim.goal;
     const replay=btn('replay','다시 보기','secondary');
+    const deadball=FC.DEADBALL_NEXT.includes(l.next);
+    const nextLabel=deadball?`${copy(l.next)} ${l.next==='상대 프리킥'?'수비':'차기'}`:FC.ending(g)?'경기 결과':'승부차기';
     const controls=FC.canDirect(g)?`<div class="row"><b>다음 장면</b>${replay}</div>
       <div class="flow-picks">
-        ${btn('next',`⚡ 역습 (공격)<small>${l.next?'빠른 연결':'공격 전환'} · 뒷공간 위험</small>`,'secondary','counter')}
-        ${btn('next','⚖️ 균형 (운영)<small>흐름 유지 · 추가 위험 없음</small>','primary','balanced')}
-        ${btn('next',`🛡️ 템포조절 (시간끌기)<small>${l.next?'대형 정비':'시간 소모'} · 압박 주의</small>`,'secondary','tempo')}
-      </div>`:`<div class="two">${replay}${btn('next',(FC.ending(g)?'경기 결과':'승부차기')+art('arrow',18),'cta primary')}</div>`;
+        ${FC.flowOptions(g).map(([title,sub,mode])=>btn('next',`${title}<small>${sub}</small>`,mode==='balanced'?'primary':'secondary',mode)).join('')}
+      </div>`:`<div class="two">${replay}${btn('next',nextLabel+art('arrow',18),'cta primary')}</div>`;
     return `<div class="comment"><small>${clock(g.m.scene)} · ${l.attack ? '공격' : '수비'}</small>
       <h1 class="${win ? 'mint' : 'bad'}">${copy(l.title)}</h1><p class="caster"><b>캐스터</b>${copy(l.body)}</p>
       ${l.analyst?`<p><b>해설</b>${copy(l.analyst)}</p>`:''}
@@ -9810,7 +9885,7 @@ const SFX = (() => {
       case 'pkLock': {
         const {zone,style}=penalty;
         if(style===3)return dispatch('play',6);
-        return dispatch('play',FC.penaltyInput([12,50,88][zone%3],zone<3?83:18,penalty.value,style));
+        return dispatch('play',FC.penaltyInput([12,50,88][zone%3],zone<3?83:18,penalty.value??50,style));
       }
       case 'auto': auto = !auto; render(); return;
       case 'seed': case 'random': {
@@ -9842,7 +9917,7 @@ const SFX = (() => {
       const wonPotm = (g.season?.potm?.length || 0) > prevPotm && g.season.lastPotm?.mine;
       if (wonPotm) SFX.trophy();
       else SFX.coin();
-    } else if (key === 'swap' || key === 'sub' || key === 'shape') SFX.swap();
+    } else if (key === 'swap' || key === 'swapStarters' || key === 'sub' || key === 'shape') SFX.swap();
     else if (key.startsWith('market') || key.startsWith('scout')) SFX.coin();
     else if (!['play', 'up', 'examMoney', 'examTicket'].includes(key)) SFX.click();
     if (key === 'play') { play(false); return; }
@@ -9876,6 +9951,7 @@ const SFX = (() => {
       return;
     }
     if (key === 'sub' || key === 'swap') toast(`${nameOf(g.starters[Math.floor(v/10)])} 투입 완료`);
+    if (key === 'swapStarters') toast(`${nameOf(g.starters[v%10])} ↔ ${nameOf(g.starters[Math.floor(v/10)])} 위치 변경 완료`);
     if (key === 'growthHormone') {
       const p=(g.selTarget==='bench'?g.bench:g.starters)[g.sel];
       toast(`${player(p).name} · ${p.ghDone==='ban'?'도핑 적발로 3경기 출장 정지':`키 +${p.heightBonus}cm 성장`}`);
