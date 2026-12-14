@@ -841,6 +841,8 @@ dialog[data-sheet=seasonPicker] { width:min(670px,96vw) }
 .exam.compact b { color:var(--gold) }
 .window-state { background:#0c1829; padding:10px 14px; border-radius:8px; font-weight:800; margin-bottom:12px }
 .marketbtn .window-pill { font-size:11px; padding:2px 4px; border:1px solid currentColor; border-radius:4px }
+.lg-bar .marketbtn { flex-direction:column; gap:3px; padding-block:5px; line-height:1.2 }
+.lg-bar .window-pill { font-size:12px; padding:0; border:0; white-space:normal }
 @media (max-width:705px) {
   .home,.match { grid-template-columns:minmax(0,1fr) }
   .quick-roster { display:flex; gap:5px; overflow-x:auto; padding:7px; flex:none; scrollbar-width:thin; overscroll-behavior-x:contain; background:#0b1524 }
@@ -982,6 +984,32 @@ dialog[data-sheet=seasonPicker] { width:min(670px,96vw) }
 .pk-pad canvas { width:100%; display:block }
 .pk-pad p { font-size:13px; color:var(--sub); line-height:1.4; margin:0 }
 .pk-pad .primary small { margin-left:12px; font-size:11px; color:inherit; opacity:.78 }
+.pk-board { display:flex; align-items:center; justify-content:center; gap:12px; padding:7px 5px; color:var(--text); background:#071423; font-weight:800; font-size:13px }
+.pk-board strong { color:var(--gold); font-size:16px; white-space:nowrap }
+.pk-track { display:flex; align-items:center; gap:4px }
+.pk-track i { width:12px; height:12px; display:grid; place-items:center; border-radius:50%; background:#253c54; font:900 11px/1 sans-serif; color:#051427 }
+.pk-track .hit { background:var(--mint) }
+.pk-track .miss { background:#ff8693 }
+.pk-track .up { box-shadow:0 0 0 2px var(--gold) }
+.pk-turn select { width:100%; min-width:0; padding:6px; font-size:13px; font-weight:700; min-height:36px }
+.pk-turn .grow { min-width:0 }
+.pk-turn .portrait { width:54px }
+#field.aimable { touch-action:none; cursor:crosshair }
+@media(max-width:935px){
+ .pk-board { font-size:11px; gap:9px }
+ .pk-track i { width:10px; height:10px }
+ .pk-turn .portrait { width:38px }
+ .pk-turn select { font-size:12px }
+ .pk-pad { gap:5px }
+ #main:has(.pk-board) :is(.competition,header .round) { display:none }
+ #main:has(.pk-board) .pk-pad canvas { max-height:38px }
+ .pk-pad .zone,.pk-styles button { min-height:42px }
+ .pk-pad p,.pk-pad .pk-read { font-size:12px }
+ .pk-read svg { height:18px; width:24px }
+}
+@media(max-width:935px) and (pointer:coarse){
+ #main:has(.pk-board) .pk-net:has([data-do="pkZone"]) { display:none }
+}
 @media(max-width:935px) { .live-team { display:none } }
 </style>
 </head>
@@ -999,7 +1027,7 @@ const roles=['FW','WG','MF','DF','GK'], roleNames=['공격수','윙어','미드�
 const stages=['32강','16강','8강','준결승','결승'];
 const lanes=['위쪽','중앙','아래쪽'], directions=['왼쪽','가운데','오른쪽'];
 const GRADES=['F','D','C','B','A','S','SS','SSS','LEGEND','GOAT'];
-const BALANCE_REV=10,GH_COST=300;
+const BALANCE_REV=11,GH_COST=300;
 const GRADE_CAP=[72,78,83,88,93,97,99,108,114,120];
 const EXAM_GATE=[3,4,5,6,7,8,9,10,12];
 const INHERIT_COST=40;
@@ -1914,6 +1942,10 @@ function playerDef(p){
  if(typeof p==='string'&&p in BY_UID)return CATALOG[BY_UID[p]];
  return null;
 }
+const alternateCards={sq_roykeane:'keane',sq_paulodybala:'dybala',sq_theohernandez:'theo'};
+const personId=id=>BY_UID[alternateCards[CATALOG[id].uid]]??id;
+const contracted=g=>g.balanceRev>=11&&!!g.season;
+const ownsPlayer=(g,id)=>g.starters.concat(g.bench).find(p=>contracted(g)?personId(p.id)===personId(id):p.id===id);
 function coachDef(c){
  if(Number.isInteger(c))return COACHES[c]||null;
  if(c&&typeof c==='object'){
@@ -2115,6 +2147,7 @@ function coachInst(id,grade=COACHES[id].baseGrade,year=1){
 }
 function replaceReserve(g,slot,id,lv){
  const old=g.bench[slot],p=inst(id,CATALOG[id].role,lv,g.season?.year);
+ if(contracted(g))League.joinTeam(g,id,old);
  if(old?.ghDone)g.formerGrowth[old.uid]={ghDone:old.ghDone,heightBonus:old.heightBonus||0,ban:old.ban};
  if(g.formerGrowth[p.uid]){
   Object.assign(p,g.formerGrowth[p.uid]);
@@ -2153,9 +2186,12 @@ function transferWindow(g){
  const sEnd=shortLeague?1:2,wStart=shortLeague?5:8,wEnd=shortLeague?6:10;
  const summer=league&&r>=0&&r<=sEnd,winter=league&&r>=wStart&&r<=wEnd;
  const open=summer||winter;
+ const end=summer?sEnd:wEnd,between=g.mode==='leaguecup'&&(r<=sEnd||r>=wStart&&r<=wEnd);
  return {open,name:summer?'여름 이적시장':winter?'겨울 이적시장':'이적시장 마감',
-  deadline:open&&(r===sEnd||r===wEnd),remaining:open?(summer?sEnd:wEnd)-r:0,
-  nextLabel:r<wStart?`${wStart+1}R 겨울 개장`:'다음 시즌 1R 여름 개장'};
+  deadline:open&&r===end,remaining:open?end-r+1:0,endRound:open?end+1:null,
+  nextLabel:between?`리그컵 종료 후 ${r+1}R`:r<wStart?`${wStart+1}R 겨울 개장`:'다음 시즌 1R 여름 개장',
+  status:open?(r===end?'데드라인 · 이번 경기 전':`열림 · ${end-r+1}경기 남음`):
+    between?'마감 · 리그컵 후 재개':r<wStart?`마감 · ${wStart-r}경기 후 개장`:'마감 · 다음 시즌 개장'};
 }
 function signingOdds(g,grade){
  if(g.balanceRev>=10)return 100;
@@ -2179,8 +2215,7 @@ function marketPrice(grade,lv,discount=false){
 }
 function sellValue(p){
  if(!p)return 0;
- const d=playerDef(p);
- if(d&&d.league==='LOCAL'&&p.grade===0&&p.lv===0)return 0;
+ if(p.grade===0&&p.lv===0)return 0;
  return Math.max(30,Math.round(((MARKET_PRICE[clamp(p.grade,0,MAX_GRADE)]||60)*.55+p.lv*15)/5)*5);
 }
 function sortListings(g,listings){
@@ -2196,8 +2231,9 @@ function ensureMarket(g){
 function buildMarket(g,refreshes=0){
  const r=League.band(g),bands=MARKET_BANDS[r];
  const rngObj={rng:hash(g.seed+':mkt:'+g.round+':'+refreshes)};
- const ownIds=new Set(g.starters.concat(g.bench).map(p=>p.id));
+ const ownIds=new Set(g.starters.concat(g.bench).map(p=>contracted(g)?personId(p.id):p.id));
  const picked=new Set(legacy?[]:g.season?.signings.map(p=>p.id));
+ const rivals=contracted(g)?League.leagueStarters(g):null;
  const listings=[];
  for(let i=0;i<bands.length;i++){
   const isStar=i===4,isDeal=i===5;
@@ -2205,10 +2241,12 @@ function buildMarket(g,refreshes=0){
   const tier=!legacy&&g.balanceRev>=9&&g.season?League.tierOf(g):1;
   const capG=tier===3?(isStar?5:4):tier===2?(isStar?6:5):9;
   const [lo,hi]=(!legacy&&isStar&&g.season&&(g.round>=8||g.season.year>1)?[Math.max(5,bands[i][0]),9]:bands[i]).map(v=>Math.min(v,capG));
-  let pool=CATALOG.filter(d=>d.league!=='LOCAL'&&d.baseGrade>=lo&&d.baseGrade<=hi&&!picked.has(d.id));
-  if(!pool.length)pool=CATALOG.filter(d=>d.league!=='LOCAL'&&!picked.has(d.id));
+  const eligible=d=>d.league!=='LOCAL'&&!picked.has(d.id)&&(!rivals||personId(d.id)===d.id&&!ownIds.has(d.id));
+  let pool=CATALOG.filter(d=>d.baseGrade>=lo&&d.baseGrade<=hi&&eligible(d));
+  if(!pool.length)pool=CATALOG.filter(d=>eligible(d)&&(!rivals||d.baseGrade<=hi));
   const fresh=pool.filter(d=>!ownIds.has(d.id));
-  const src=fresh.length&&rnd(rngObj,10)<8?fresh:pool;
+  const domestic=rivals&&i>=2&&i<=4?pool.filter(d=>rivals.has(d.id)):[];
+  const src=domestic.length?domestic:fresh.length&&rnd(rngObj,10)<8?fresh:pool;
   const pick=src[rnd(rngObj,src.length)];
   picked.add(pick.id);
   const lv=isStar?2+(r>=2?1:0):isDeal?1:1+(rnd(rngObj,10)<4?1:0);
@@ -2236,8 +2274,11 @@ function marketOf(g){
  return {
   round:m.round,refreshes:m.refreshes,maxRefreshes:MARKET_MAX_REFRESH,refreshCost:MARKET_REFRESH_COST,
   reach:!legacy&&g.balanceRev>=9&&g.season&&League.tierOf(g)>1?`${League.tierOf(g)}부 구단에는 ${GRADES[League.tierOf(g)===3?5:6]}급까지만 옵니다 · 상위 리그로 올라가면 더 큰 스타가 열립니다`:'',
-  listings:m.listings.map((item,idx)=>({...item,idx,odds:signingOdds(g,item.grade),player:card({id:item.id,grade:item.grade,lv:item.lv,age:CATALOG[item.id].age+(g.season?.year||1)-1},g.coach),
-   owned:g.starters.concat(g.bench).some(p=>p.id===item.id)})),
+  listings:m.listings.map((item,idx)=>{
+   const player=card({id:item.id,grade:item.grade,lv:item.lv,age:CATALOG[item.id].age+(g.season?.year||1)-1},g.coach);
+   if(contracted(g))player.club=League.clubName(g,item.id);
+   return {...item,idx,odds:signingOdds(g,item.grade),player,owned:!!ownsPlayer(g,item.id)};
+  }).filter(p=>!contracted(g)||!p.owned||p.sold),
   coach:m.coach?{...m.coach,coach:coachCard({id:m.coach.id,grade:m.coach.grade})}:null
  };
 }
@@ -2270,7 +2311,9 @@ function marketBuy(g,b,v){
  if(!item||item.sold||item.walked||g.money<item.price)return false;
  const d=CATALOG[item.id];
  if(!d||slot>4||(slot>=0&&slot>=g.bench.length))return false;
- const own=g.starters.concat(g.bench).find(p=>p.id===item.id);
+ const own=ownsPlayer(g,item.id);
+ if(own&&contracted(g))return false;
+ const seller=contracted(g)?League.clubName(g,item.id):'';
  if(g.balanceRev<10&&item.bidding){
   if(item.rivalBid!=null&&rnd(g,100)>=signingOdds(g,item.grade)+15)return withdrawBid(g,item);
   item.bidding=false;
@@ -2306,7 +2349,7 @@ function marketBuy(g,b,v){
   g.selTarget='bench';g.sel=slot;
   find(b,'moments','이적시장 영입');
  }
- m.notice=`Here We Go! ${d.name} ${own?'합성':'영입'} 완료 · ${item.price}만원`;
+ m.notice=`${seller?seller+' · ':'Here We Go! '}${d.name} ${own?'합성':'영입'} 완료 · ${item.price}만원`;
  item.sold=true;g.guard=false;g.last=null;track(g,b);
  return true;
 }
@@ -2372,15 +2415,21 @@ function marketSell(g,b,slot){
  if(!Number.isInteger(slot)||!g.bench[slot])return false;
  const p=g.bench[slot],val=sellValue(p);
  if(!val)return false;
+ const buyer=contracted(g)?League.buyerFor(g,p):null;
  g.money+=val;
  consumeBenchFodder(g,slot);
+ if(buyer){
+  League.sign(g,buyer,p.id,p.grade,g.season.me,val,p.lv);
+  g.market.notice=`${playerDef(p).name}, ${buyer.name} 이적 · 매각 대금 ${val}만원`;
+ }
  g.selTarget='bench';g.sel=slot;
  g.guard=false;g.last=null;track(g,b);
  return true;
 }
 function scouts(g){
  const r=League.band(g),[lo,hi]=SCOUT_BANDS[r],[clo,chi]=COACH_BANDS[r];
- const pool=CATALOG.filter(d=>d.league!=='LOCAL'&&d.baseGrade>=lo&&d.baseGrade<=hi);
+ const pool=CATALOG.filter(d=>d.league!=='LOCAL'&&d.baseGrade>=lo&&d.baseGrade<=hi&&
+  (!contracted(g)||personId(d.id)===d.id&&!ownsPlayer(g,d.id)));
  const leading=pool.filter(d=>d.baseGrade===hi);
  const first=leading[rnd(g,leading.length)];
  const players=[first.id,...deal(g,pool.length,2,[pool.indexOf(first)]).map(i=>pool[i].id)];
@@ -2477,7 +2526,7 @@ function opponentOf(g){
  const [lo,hi]=g.season?[Math.min(...grades),Math.max(...grades)]:BANDS[League.band(g)];
  return {id:o.id,key:c.key,name:c.name,short:c.short,league:c.league,leagueKo:c.leagueKo,crest:c.crest.slice(),kit:c.kit.slice(),
   styleKo:c.styleKo,descKo:c.descKo,round:g.round,stage:League.stage(g),gradeBand:[lo,hi],gradeLabel:(lo===hi?'':GRADES[lo]+'~')+GRADES[hi]+'급',
-  ovrGap:g.m?.ovrGap??teamGap(g,o),coach:coachCard(o.coach),starters:o.starters.map((p,i)=>({...card(p,o.coach,p.slotRole??(i===5?3:i)),ace:!!p.ace,stamina:p.stamina}))};
+  ovrGap:g.m?.ovrGap??teamGap(g,o),coach:coachCard(o.coach),starters:o.starters.map((p,i)=>({...card(p,o.coach,p.slotRole??(i===5?3:i)),club:contracted(g)?c.name:playerDef(p).club,ace:!!p.ace,stamina:p.stamina}))};
 }
 const PAIR=[3,5,2,0,4,1];
 function canPlay(d,r){return d.role===r||d.altRoles.includes(r)}
@@ -2534,7 +2583,7 @@ function isFodderSlot(g,bi){
  if(g.selTarget==='bench'&&g.sel===bi)return false;
  const p=g.bench[bi],d=playerDef(p);
  if(!d)return false;
- return !(d.league==='LOCAL'&&p.grade===0&&p.lv===0);
+ return !(p.grade===0&&p.lv===0);
 }
 function fodderCandidates(g){
  if(g.selTarget==='coach')return [];
@@ -2613,12 +2662,14 @@ function draw(rates,ticket){
 function consumeBenchFodder(g,slot){
  const p=g.bench[slot],role=playerDef(p).role;
  const used=new Set(g.starters.concat(g.bench).map(x=>x.id));
+ if(contracted(g))for(const ids of Object.values(g.season.rosters))for(const id of ids)if(CATALOG[id].league==='LOCAL')used.add(id);
  const youth=CATALOG.find(d=>d.league==='LOCAL'&&d.role===role&&!used.has(d.id))
   ||CATALOG.find(d=>d.league==='LOCAL'&&!used.has(d.id))
   ||CATALOG.find(d=>d.role===role&&d.baseGrade===0&&!used.has(d.id))
-  ||CATALOG[0];
+  ||(contracted(g)?League.youth(g,role):CATALOG[0]);
  replaceReserve(g,slot,youth.id,0);
  g.bench[slot].grade=0;
+ if(contracted(g)&&youth.league!=='LOCAL')g.bench[slot].academy=true;
 }
 function enhance(g,b){
  const a=preview(g);
@@ -2764,7 +2815,7 @@ function coverSuspensions(g){
   if(j<0)j=g.bench.findIndex(available);
   if(j<0){
    const used=new Set(g.starters.concat(g.bench).map(q=>q.id));
-   const youth=CATALOG.find(d=>d.role===p.slotRole&&d.baseGrade<=1&&!used.has(d.id));
+   const youth=contracted(g)?League.youth(g,p.slotRole):CATALOG.find(d=>d.role===p.slotRole&&d.baseGrade<=1&&!used.has(d.id));
    j=g.bench.length;
    g.bench.push({...inst(youth.id,p.slotRole,0),age:17,emergency:true});
   }
@@ -2791,7 +2842,8 @@ function recruit(g,b,v,direct=false){
  if(id===undefined||slot>4||(slot>=0&&slot>g.bench.length))return false;
  const d=CATALOG[id];
  if(!d||d.league==='LOCAL'||d.baseGrade>scoutCeiling(g))return false;
- const boost=sc.players[sc.rising]===id?2:0,own=g.starters.concat(g.bench).find(p=>p.id===id);
+ const boost=sc.players[sc.rising]===id?2:0,own=ownsPlayer(g,id);
+ if(own&&contracted(g))return false;
  if(own){
   if(own.lv>=12)g.shield++;else own.lv=Math.min(12,own.lv+1+(boost?1:0));
   own.grade=Math.max(own.grade,d.baseGrade);find(b,'moments','분신 합성');
@@ -2926,7 +2978,7 @@ function startMove(g,reason='',flow=null){
  const attack=restart==='tactical_foul'||restart==='opp_box_foul'?false:!!reason||item.attack;
  drain(g,item.min);
  const lane=reason==='세컨드볼'?1:rnd(g,3),otherLane=lane===1?rnd(g,2)*2:1;
- let carrier=pk?pk.kicks[attack?0:1].length%4:reason==='세컨드볼'?1:lane===1?0:rnd(g,10)<5?1:0;
+ let carrier=pk?(g.balanceRev>=11?shootoutKickers(g,+!attack)[0]:pk.kicks[attack?0:1].length%4):reason==='세컨드볼'?1:lane===1?0:rnd(g,10)<5?1:0;
  let receiver=pk?0:1-carrier;
  const gap=rnd(g,10)<8?(rnd(g,2)?lane:otherLane):3-lane-otherLane;
  const lure=['lyon','cholo'].includes(coachDef(attack?g.coach:m.opp.coach).cond)?8:0;
@@ -2948,7 +3000,13 @@ function startMove(g,reason='',flow=null){
   m.scene.restart=restart;
   if(restart==='tempo_reset')m.scene.pivot=m.last.who;
  }
- if(pk)m.scene.hint=rnd(g,3);
+ if(pk){
+  m.scene.hint=rnd(g,3);
+  if(g.balanceRev>=11){
+   if(attack)m.scene.hint=keeperMemory(pk)??m.scene.hint;
+   else m.scene.highHint=!!rnd(g,2);
+  }
+ }
  if(g.rv!==9&&reason.includes('역습')){
   const a=m.last.anim;
   m.scene.wonBy=a.defender;
@@ -4154,6 +4212,24 @@ function matchOptions(g){
  return o;
 }
 
+function shootoutKickers(g,side){
+ const {pk,opp,cards}=g.m,teams=[g.starters,opp.starters];
+ const players=teams.map((team,k)=>team.map((_,i)=>i).filter(i=>!cards?.r[k].includes(i)));
+ const count=Math.min(...players.map(ids=>ids.length));
+ const score=i=>{
+  const p=side?oppUnit(g,i):ourUnit(g,i);
+  return p.s.sho+p.s.men;
+ };
+ const order=players[side].sort((a,b)=>Number(a===4)-Number(b===4)||score(b)-score(a));
+ if(order.length>count)order.splice(count-1,order.length-count);
+ const taken=pk.kicks[side].length,used=new Set();
+ for(let i=taken-taken%count;i<taken;i++)used.add(pk.attempts?.[side][i]?.slot??i%4);
+ return order.filter(i=>!used.has(i));
+}
+function keeperMemory(pk){
+ const shots=pk.attempts?.[0];
+ return shots?.length>=2&&shots.at(-1)?.target===shots.at(-2)?.target?shots.at(-1)?.target:null;
+}
 function pkRate(g){
  const k=unit(g.starters[4],g.coach,4);
  return k.d.trait==='pk'?75:Math.round(clamp(52+(k.s.men-60)*.25,40,72));
@@ -4172,20 +4248,28 @@ function penaltyInput(direction,height,power,style=0){
 function penaltyPlay(g,input){
  const s=g.m.scene,attack=s.attack;
  const encoded=input-1000,modern=g.balanceRev>=5;
- if(input<0||!(attack?(input<3||input===6||encoded>=0&&encoded<(modern?3:1)*PK_RANGE):input<=5))return null;
+ const shootout=s.pk&&g.balanceRev>=11;
+ const dive=shootout&&!attack&&input>=10&&input<=15;
+ if(input<0||!(attack?(input<3||input===6||encoded>=0&&encoded<(modern?3:1)*PK_RANGE):input<=5||dive))return null;
  const style=encoded<0?0:Math.floor(encoded/PK_RANGE),packed=encoded%PK_RANGE;
- const read=rnd(g,100)<(attack?oppRead(g):pkRate(g))?s.hint:(s.hint+1+rnd(g,2))%3;
+ const learned=shootout&&attack?keeperMemory(g.m.pk):null;
+ const read=learned??(rnd(g,100)<(attack?oppRead(g):pkRate(g))?s.hint:(s.hint+1+rnd(g,2))%3);
  const panenka=attack?input===6:rnd(g,10)===0;
  const direction=panenka?50:attack?(packed>=0?Math.floor(packed/10201):[11,50,89][input]):[12,50,88][read];
  let height=panenka?43:attack?(packed>=0?Math.floor(packed/101)%101:50):20+rnd(g,70);
+ if(shootout&&!attack&&!panenka){
+  const high=(rnd(g,100)<pkRate(g))===!!s.highHint;
+  height=high?70+rnd(g,20):14+rnd(g,24);
+ }
  let power=panenka?32:attack?(packed>=0?packed%101:71):45+rnd(g,48);
  const target=direction<35?0:direction>65?2:1;
  const auto=!attack&&input===5,wait=!attack&&input===3,taunt=!attack&&input===4;
- let keeper=attack?read:wait?1:taunt?s.hint:auto?(rnd(g,100)<pkRate(g)?target:rnd(g,3)):input;
+ let keeper=attack?read:dive?(input-10)%3:wait?1:taunt?s.hint:auto?(rnd(g,100)<pkRate(g)?target:rnd(g,3)):input;
  const kicker=attack?ourUnit(g,s.carrier):oppUnit(g,s.carrier),uid=kicker.d.uid;
- const slip=uid==='terry'&&target===2,pop=uid==='cr7'&&!panenka;
+ const rushed=!shootout||(!panenka&&(attack?Math.abs(power-50)>40:power>88));
+ const slip=rushed&&uid==='terry'&&target===2,pop=uid==='cr7'&&!panenka;
  const high=height>=70&&power>=73,weak=uid==='messi'&&target===2;
- let sky=uid==='gabriel'&&high,post=slip,wide=false,save=false;
+ let sky=rushed&&uid==='gabriel'&&high,post=slip,wide=false,save=false;
  let note=slip?'모스크바 2008 · 디딤발이 미끄러져 오른쪽 골대!':sky?'가브리에우의 강슛이 크로스바 위로!':
   pop?'디딤발로 잔디를 눌러 공을 띄웠습니다!':weak?'오른쪽을 의식한 키퍼와 메시의 심리전':panenka?'가운데로 살짝 띄운 파넨카':'';
  const impact=modern&&attack&&!panenka?(packed<0?50:power):null;
@@ -4204,7 +4288,7 @@ function penaltyPlay(g,input){
    sky=!wide&&(height>=95||mishit&&top);
    if(!sky&&!wide&&keeper===target){
     const reach=corner?(top?44:61):90;
-    const stop=reach-(perfect?24:good?10:-16)-(blast&&good?29:0)-(pop?8:0)+(weak&&high?14:0);
+    const stop=reach-(perfect?24:good?10:-16)-(blast&&good?29:0)-(pop?8:0)+(weak&&high?14:0)+(learned!=null?24:0);
     save=rnd(g,100)<clamp(stop,3,98);
    }
   }
@@ -4219,17 +4303,20 @@ function penaltyPlay(g,input){
    sky=!post&&height>=65;wide=!post&&!sky;
   }else{
    const sharp=power>=60&&power<=88&&target!==1&&Math.abs(direction-50)>=37;
-   const stop=keeper!==target?0:power<30?90:(sharp?59:82)+(wait?14:0)-(pop?9:0);
+   const stop=keeper!==target?0:dive?((input<13)===(height>=50)?96:0):power<30?90:(sharp?59:82)+(wait?14:0)-(pop?9:0);
    save=rnd(g,100)<stop;
   }
   if(pop){height=Math.min(89,height+16);power=Math.min(100,power+12)}
  }
  const goal=!(save||sky||wide||post);
+ if(dive&&!panenka&&keeper===target&&!post&&!sky&&!wide)feedback=save?'방향과 높이를 모두 읽었습니다':(input<13)!==(height>=50)?'방향은 맞았지만 높이가 달랐습니다':'손끝을 스쳤습니다';
+ if(learned!=null&&keeper===learned)note=target===learned?'키퍼가 연속된 슛 코스를 읽었습니다':'키퍼의 예상을 깼습니다';
  const action=attack?panenka?'파넨카':impact!==null?['침착한 구석 슛','대포알 강슛','한 박자 페이크!'][style]+' · '+feedback:directions[target]+' 슛':wait?'정면 버티기':taunt?'도발 심리전':auto?'자동 선방':directions[keeper]+' 다이빙';
  const outcome=slip?'디딤발 미끄러짐!':sky?'크로스바 위로!':post?'골대 강타!':wide?'삑사리 · 골문 밖으로!':
   save?panenka?'파넨카를 읽었습니다!':'페널티킥 선방!':panenka?'파넨카 성공!':attack?'페널티킥 성공!':'페널티킥 실점';
  return {label:action,play:action,who:attack?s.carrier:4,oppWho:attack?4:s.carrier,matchup:{badge:'심리전'},outcome,note,
   anim:{kind:'pk',motion:'pk',route:panenka?'panenka':'pk',target,keeper,goal,save,post,slip,pop,sky,wide,height,power,direction,defender:4,
+   ...(dive?{diveHigh:input<13,feedback}:{}),
    ...(impact===null?{}:{style,impact,feedback})}};
 }
 // 직전 스코어와 마지막 득점 팀으로 역전과 재리드를 구분한다. 승부차기와 득점이 아닌 장면은 제외한다.
@@ -4281,6 +4368,12 @@ function commentary(g,a){
  const subject=(line,id)=>josa(playerDef(line[id]).name,'이/가');
  const shooter=subject(attack,a.shooter),keeper=subject(defense,4),defender=subject(defense,a.defender??3);
  const route=a.route,variant=(s.variant??sceneHash(g,s))&1;
+ if(s.pk&&g.balanceRev>=11){
+  const course=`${directions[a.target]} ${a.height>=50?'위':'아래'}`;
+  const call=a.save?`${keeper} 막아냅니다!`:a.post?'골대를 맞힙니다!':a.sky?'크로스바를 넘깁니다!':a.wide?'골문을 벗어납니다!':'골망을 흔듭니다!';
+  return [`${shooter} ${route==='panenka'?'가운데로 살짝 띄웁니다':course+'를 노립니다'}. ${call}`,
+    a.save||a.wide||a.sky||a.post?'':a.target!==a.keeper?'골키퍼가 자리를 비운 쪽으로 찼습니다.':a.diveHigh!=null&&a.diveHigh!==(a.height>=50)?'방향을 맞혀도 높이가 다르면 손이 닿지 않습니다.':'키퍼가 방향을 읽었지만 공이 더 빨랐습니다.'];
+ }
  if(a.passCut)return [`패스 길을 읽었습니다! ${defender} 중간에서 끊어냅니다!`,'공이 떠나기 전에 이미 한 발 나왔어요. 받으려던 선수는 공에 발도 못 댔습니다.'];
  if(a.gkSmother)return [`${shooter} 제치려는 순간, ${keeper} 발밑으로 몸을 던져 공을 걷어냅니다!`,'키퍼가 먼저 눕지 않고 끝까지 기다렸어요. 제치기는 한 박자만 늦어도 이렇게 됩니다.'];
  if(a.baitLost)return [`${shooter} 접촉을 기다리며 공을 끄는데요, ${defender} 발을 뻗어 공만 빼냅니다!`,'수비가 몸을 대지 않고 공만 건드렸어요. 반칙을 얻으려다 공을 내줬습니다.'];
@@ -4472,6 +4565,10 @@ function resolve(g,b,idx){
   if(op.note)tags.push(op.note);
   title=op.outcome;
   if(s.pk){
+   if(g.balanceRev>=11){
+    m.pk.attempts??=m.pk.kicks.map(kicks=>kicks.map(()=>null));
+    m.pk.attempts[side][m.pk.kicks[side].length]={slot:shooter,target:anim.target,keeper:anim.keeper,height:anim.height};
+   }
    m.pk.kicks[side].push(+anim.goal);
    if(anim.goal)m.pk.score[side]++;
   }else if(anim.goal){
@@ -4817,6 +4914,10 @@ function resolve(g,b,idx){
   }
  }
  if(next)find(b,'moments',next);
+ if(g.balanceRev>=11&&(isDirectFk||penalty)&&!anim.header&&from===shooter){
+  if(anim.foot==='B')anim.foot=s.lane===2?'L':'R';
+  tags.push(`${shooterDef.name} · ${FOOT_LABEL[anim.foot]}`);
+ }
  const lines=commentary(g,anim);
  body=lines[0];
  m.last={anim,title,body,analyst:lines[1],next,buffGranted,tag:op.label,play:op.play,tags,attack:s.attack,minute:s.minute,pk:s.pk,chain:m.chain,
@@ -4825,15 +4926,15 @@ function resolve(g,b,idx){
  g.phase='comment';
  return true;
 }
-function pkDone(pk){
+function pkDone(pk,rounds=pk.rounds??5){
  const [x,y]=pk.score,[a,b]=pk.kicks.map(k=>k.length);
- if(a<=3&&b<=3)return x>y+3-b||y>x+3-a;
+ if(a<=rounds&&b<=rounds)return x>y+rounds-b||y>x+rounds-a;
  return a===b&&x!==y;
 }
 function ending(g){
  const m=g.m;
  if(!m||!m.last)return false;
- return m.pk?pkDone(m.pk):!m.last.next&&m.at===m.seq.length-1&&(g.mode==='league'||m.score[0]!==m.score[1]);
+ return m.pk?pkDone(m.pk,g.balanceRev<11?3:undefined):!m.last.next&&m.at===m.seq.length-1&&(g.mode==='league'||m.score[0]!==m.score[1]);
 }
 function finish(g,b){
  if(g.season)return League.finish(g,b);
@@ -5008,6 +5109,10 @@ function act(g,b,key,v){
   return false;
  }
  if(g.phase==='match'){
+  if(key==='pkKicker'&&g.balanceRev>=11&&g.m.pk&&g.m.scene.attack&&shootoutKickers(g,0).includes(v)){
+   g.m.scene.from=g.m.scene.carrier=v;
+   return true;
+  }
   if(key==='play')return Number.isInteger(v)&&resolve(g,b,v);
   if(key==='sub')return substitute(g,v);
   return false;
@@ -5370,15 +5475,133 @@ const League = (() => {
 
   const difficulties=['normal','easy','hard'];
   const rawPick=({bringMask=31,diff='normal'})=>SUN_PICK|(bringMask<<8)|(difficulties.indexOf(diff)<<13);
+  const fieldRoles=[0,1,2,3,4,3];
+  const leagueStarters=g=>new Set(g.season.order.flatMap(cid=>g.season.rosters[cid]?.slice(0,6)||[]));
+  function owner(g,id){
+    if(ownsPlayer(g,id))return team(g);
+    const key=personId(id);
+    return clubs.find(c=>g.season.rosters[c.id]?.includes(key));
+  }
+  const clubName=(g,id)=>contracted(g)?owner(g,id)?.name||'자유계약':CATALOG[id].club;
+  function registerTeams(g){
+    const s=g.season,used=new Set(g.starters.concat(g.bench).map(p=>personId(p.id)));
+    const draft={used,byRole:roles.map(()=>[])};
+    for(const d of CATALOG){
+      if(personId(d.id)!==d.id||d.league==='LOCAL')used.add(d.id);
+      else draft.byRole[d.role].push(d);
+    }
+    const priority=c=>s.order.includes(c.id)?(tierOf(g)>1&&c.id===g.opps[0]?3:2):c.league==='LEGEND'?0:1;
+    const sides=clubs.filter(c=>c.id!==s.me&&c!==local).sort((a,b)=>priority(b)-priority(a)||b.strength-a.strength||a.id-b.id);
+    s.rosters={};
+    const league={...g,mode:'league',round:0};
+    const live=['match','comment'].includes(g.phase)?g.m?.opp:null;
+    if(live)for(const p of live.starters)if(!ownsPlayer(g,p.id))used.add(personId(p.id));
+    for(const c of sides){
+      const line=squad(league,c,false,draft).map(p=>p.id);
+      if(c.id===live?.id)for(const [i,p] of live.starters.entries()){
+        if(ownsPlayer(g,p.id))continue;
+        used.delete(line[i]);
+        line[i]=personId(p.id);
+      }
+      s.rosters[c.id]=line;
+    }
+    for(const d of CATALOG){
+      if(!used.has(d.id))s.rosters[CLUB_BY_KEY[d.clubKey].id]?.push(d.id);
+    }
+    restoreSignings(g);
+  }
+  function signingSlot(g,cid,role){
+    const s=g.season,line=s.rosters[cid];
+    let slot=-1;
+    for(let i=0;i<6;i++){
+      if(fieldRoles[i]!==role||s.signings.some(t=>t.cid===cid&&t.id===line[i]))continue;
+      if(slot<0||CATALOG[line[i]].baseGrade<CATALOG[line[slot]].baseGrade)slot=i;
+    }
+    return slot;
+  }
+  function moveStats(g,id,cid){
+    const rec=g.season.pstats[CATALOG[personId(id)].uid];
+    if(rec)rec.cid=cid;
+  }
+  function removeFromClub(g,id,from){
+    const s=g.season,line=s.rosters[from];
+    if(!line)return;
+    const slot=line.indexOf(id);
+    if(slot<6){
+      const role=fieldRoles[slot],grade=CATALOG[id].baseGrade;
+      let pool,index,gap=Infinity;
+      for(const ids of [line,...Object.values(s.rosters)]){
+        for(let i=6;i<ids.length;i++){
+          const d=CATALOG[ids[i]];
+          if(d.role!==role)continue;
+          const cost=Math.abs(grade-d.baseGrade)+(d.baseGrade>grade?GRADES.length:0);
+          if(cost<gap){pool=ids;index=i;gap=cost}
+        }
+        if(gap<GRADES.length)break;
+      }
+      line[slot]=pool.splice(index,1)[0];
+      moveStats(g,line[slot],from);
+    }else line.splice(slot,1);
+    const prior=s.signings.findIndex(t=>t.id===id);
+    if(prior>=0)s.signings.splice(prior,1);
+  }
+  function joinTeam(g,id,old){
+    const from=owner(g,id);
+    if(from)removeFromClub(g,personId(id),from.id);
+    if(old)moveStats(g,old.id,null);
+    moveStats(g,id,g.season.me);
+  }
+  function youth(g,role){
+    const starters=new Set(Object.values(g.season.rosters).flatMap(ids=>ids.slice(0,6)));
+    return CATALOG.find(d=>d.role===role&&d.baseGrade<=1&&personId(d.id)===d.id&&!starters.has(d.id)&&!ownsPlayer(g,d.id));
+  }
+  function buyerFor(g,p){
+    const s=g.season,role=playerDef(p).role;
+    let best,gap=Infinity;
+    for(const c of clubs){
+      if(!s.rosters[c.id]||c.league==='LEGEND'||p.grade===9&&s.signings.some(t=>t.cid===c.id&&t.grade===9))continue;
+      const slot=signingSlot(g,c.id,role);
+      if(slot<0)continue;
+      const diff=Math.abs(CATALOG[s.rosters[c.id][slot]].baseGrade-p.grade)+(s.order.includes(c.id)?0:GRADES.length);
+      if(diff<gap){gap=diff;best=c}
+    }
+    return best;
+  }
+  function placeSigning(g,deal){
+    const s=g.season,line=s.rosters[deal.cid],id=deal.id;
+    if(!line||ownsPlayer(g,id)||s.signings.some(p=>p.id===id))return;
+    if(!line.slice(0,6).includes(id)){
+      const slot=signingSlot(g,deal.cid,CATALOG[id].role);
+      if(slot<0)return;
+      const src=owner(g,id);
+      if(src)removeFromClub(g,id,src.id);
+      line.push(line[slot]);
+      line[slot]=id;
+    }
+    s.signings.push(deal);
+    moveStats(g,id,deal.cid);
+  }
+  function sign(g,c,id,grade,from,fee,lv=null){
+    placeSigning(g,{cid:c.id,id:personId(id),grade,from,fee,lv,year:g.season.year,round:g.round+1});
+  }
+  function restoreSignings(g){
+    const s=g.season,deals=s.signings;
+    s.signings=[];
+    for(const t of deals){
+      t.id=personId(t.id);
+      t.grade=Math.max(t.grade,CATALOG[t.id].baseGrade);
+      placeSigning(g,t);
+    }
+  }
   function rivalWindow(g){
     const s=g.season;
     if(!transferWindow(g).open)return;
     for(const item of g.market.listings)if(item.bidding)withdrawBid(g,item);
-    if(s.diff==='easy')return;
+    if(s.diff==='easy'&&!contracted(g))return;
     const draw=stream(g,'transfers:'+g.round),active=s.signings;
     const domestic=s.order.filter(id=>id!==s.me);
     const europe=leagues.filter(l=>l.code!==s.code).flatMap(l=>l.teams.filter(c=>c.strength===5).map(c=>c.id));
-    const owned=new Set([...active,...g.starters,...g.bench].map(p=>p.id));
+    const owned=new Set([...active,...g.starters,...g.bench].map(p=>contracted(g)?personId(p.id):p.id));
     for(const league of [domestic,europe]){
       const cid=league[rnd(draw,league.length)],c=club(cid),top=c.strength===5||c.key==='LIV'||c.key==='MCI';
       const signed=active.filter(p=>p.cid===cid);
@@ -5389,31 +5612,47 @@ const League = (() => {
         roll<4?7:roll<22?6:roll<60?5:4;
       if(isDomestic&&tier===3)grade=Math.min(grade,4);
       else if(isDomestic&&tier===2)grade=Math.min(grade,5);
+      if(s.diff==='easy')grade=2;
       if(grade===9&&signed.some(p=>p.grade===9))continue;
       const squadNow=squad(g,c,false);
       const eligible=d=>d.league!=='LOCAL'&&d.baseGrade===grade&&!owned.has(d.id)&&
+        (!contracted(g)||personId(d.id)===d.id&&!s.rosters[cid].includes(d.id))&&
         !squadNow.some(p=>p.id===d.id)&&squadNow.some(p=>!p.signing&&p.slotRole===d.role&&p.grade<=grade);
-      let pool=g.market.listings.filter(item=>!item.sold&&!item.walked).map(item=>CATALOG[item.id]).filter(eligible);
+      let pool=contracted(g)?[...leagueStarters(g)].map(id=>CATALOG[id]).filter(eligible):[];
+      if(!pool.length)pool=g.market.listings.filter(item=>!item.sold&&!item.walked).map(item=>CATALOG[item.id]).filter(eligible);
       if(!pool.length)pool=CATALOG.filter(eligible);
       if(!pool.length)continue;
       const {id}=pool[rnd(draw,pool.length)];
-      active.push({cid,id,grade,year:s.year,round:g.round+1});
+      if(contracted(g))sign(g,c,id,grade,owner(g,id)?.id??null,marketPrice(grade,1));
+      else active.push({cid,id,grade,year:s.year,round:g.round+1});
       owned.add(id);
     }
   }
-  function squad(g,c,own){
+  function squad(g,c,own,draft){
     const mode=own?'own':g.season.diff, easy=mode==='easy', normal=mode==='normal', hard=mode==='hard';
     const inMyLeague=g.mode==='league'&&g.season.order.includes(c.id);
-    const clubTier=own?1:(inMyLeague?tierOf(g):(c.tierClub||1));
-    const draw=stream(g,'squad:'+c.key), used=new Set();
+    const clubTier=own?1:(inMyLeague?tierOf(g):(c.tierClub||(draft&&tierIds(2,g.season.me).includes(c.id)?2:1)));
+    if(!own&&!draft&&contracted(g)){
+      if(c.id===g.season.me)return g.starters;
+      return g.season.rosters[c.id].slice(0,6).map((id,i)=>{
+        const t=g.season.signings.find(p=>p.id===id&&p.cid===c.id),ace=i===g.aces[g.round];
+        const p=inst(id,fieldRoles[i],t?.lv??(easy?1:opponentLevel(g,c,ace||!!t)),g.season.year);
+        if(t){p.grade=t.grade;p.signing=true}
+        else if(easy)p.grade=clamp(p.grade,1,clubTier===3?1:2);
+        p.ace=ace;
+        return p;
+      });
+    }
+    const draw=stream(g,'squad:'+c.key), used=draft?.used||new Set();
     const eligible=d=>easy?d.baseGrade<=2:!normal||d.era==='MODERN';
     const pool=c.roster.map(id=>CATALOG[id]).filter(d=>eligible(d)&&(!normal||d.clubKey===c.key));
-    const core=d=>own&&d.clubKey===c.key&&d.baseGrade>=4;
+    const core=d=>(own||!!draft)&&d.clubKey===c.key&&d.baseGrade>=4;
     pool.sort((a,b)=>core(b)-core(a)||b.baseGrade-a.baseGrade);
-    const slots=own?[0,1,2,3,4,3,0,1,2,4]:[0,1,2,3,4,3];
+    const slots=own?[...fieldRoles,0,1,2,4]:fieldRoles;
     const roster=slots.map((role,i)=>{
       const ace=!own&&i===g.aces[g.round];
       const available=d=>d.role===role&&!used.has(d.id);
+      const candidates=draft?.byRole[role]||CATALOG;
       let choices=[];
       if(!own&&clubTier>=2){
         // Lower-tier realistic grade caps: 3rd tier has very few high-grade stars even on Hard; Hard strength comes from levels/cohesion.
@@ -5422,9 +5661,9 @@ const League = (() => {
           (easy?[1,2]:normal?(ace?[3,5]:[2,4]):ace?[5,6]:[3,5]);
         const tierOk=d=>available(d)&&d.baseGrade>=minG&&d.baseGrade<=maxG&&(normal?d.era==='MODERN':true);
         choices=c.roster.map(id=>CATALOG[id]).filter(tierOk);
-        if(!choices.length)choices=CATALOG.filter(d=>d.league===c.league&&tierOk(d));
-        if(!choices.length)choices=CATALOG.filter(d=>d.league!=='LOCAL'&&tierOk(d));
-        if(!choices.length)choices=CATALOG.filter(d=>d.league===c.league&&available(d)&&d.baseGrade<=maxG);
+        if(!choices.length)choices=candidates.filter(d=>d.league===c.league&&tierOk(d));
+        if(!choices.length)choices=candidates.filter(d=>d.league!=='LOCAL'&&tierOk(d));
+        if(!choices.length)choices=candidates.filter(d=>d.league===c.league&&available(d)&&d.baseGrade<=maxG);
         if(hard&&choices.length){
           const target=ace?maxG:Math.min(maxG,clubTier===3?3:4);
           const gap=d=>Math.abs(target-d.baseGrade);
@@ -5434,12 +5673,16 @@ const League = (() => {
       }else{
         choices=pool.filter(available);
         if(!choices.length){
-          choices=CATALOG.filter(d=>d.league===c.league&&eligible(d)&&available(d));
+          choices=candidates.filter(d=>d.league===c.league&&eligible(d)&&available(d));
           const target=hard?MAX_GRADE:c.strength;
           const gap=d=>Math.abs(target-d.baseGrade);
           const best=Math.min(...choices.map(gap));
           choices=choices.filter(d=>gap(d)===best);
         }else if(!easy)choices=choices.filter(d=>d.baseGrade===choices[0].baseGrade&&core(d)===core(choices[0]));
+      }
+      if(draft&&!choices.length){
+        choices=candidates.filter(d=>d.league===c.league&&available(d));
+        if(!choices.length)choices=candidates.filter(available);
       }
       const d=choices[rnd(draw,choices.length)];
       used.add(d.id);
@@ -5449,7 +5692,7 @@ const League = (() => {
       if(easy)p.grade=clamp(d.baseGrade,1,clubTier===3?1:2);
       return p;
     });
-    if(!own&&!easy)for(const deal of g.season.signings){
+    if(!own&&!easy&&!draft)for(const deal of g.season.signings){
       if(deal.cid!==c.id)continue;
       const d=CATALOG[deal.id];
       let i=roster.findIndex(p=>p.id===deal.id);
@@ -5513,6 +5756,7 @@ const League = (() => {
         }
       }
     }
+    if(contracted(g))registerTeams(g);
   }
 
   function newSeason(g,b,v){
@@ -5552,7 +5796,7 @@ const League = (() => {
   }
   function aiMatch(g,a,b){
     const draw=stream(g,`fixture:${g.mode==='leaguecup'?'lc:':''}${g.round}:${a}:${b}`);
-    const impact=id=>g.season.signings.reduce((sum,p)=>sum+(p.cid===id?(p.grade-3)*.4:0),0);
+    const impact=id=>g.season.signings.reduce((sum,p)=>sum+(p.cid===id?Math.max(0,p.grade-3)*.4:0),0);
     const [x,y]=score(draw,(club(a).strength-club(b).strength)*3+2+impact(a)-impact(b));
     g.season.lastRoundup.results.push({a,b,x,y});
     if(g.mode==='league')return [x,y];
@@ -5568,13 +5812,34 @@ const League = (() => {
 
   function ensureStat(g,cid,uid,role){
     if(!g.season.pstats)g.season.pstats={};
-    const k=cid+':'+uid;
+    if(contracted(g))uid=alternateCards[uid]||uid;
+    const k=contracted(g)?uid:cid+':'+uid;
     let rec=g.season.pstats[k];
     if(!rec){
       rec={cid,uid,role,g:0,a:0,d:0,sv:0,mg:0,ma:0,md:0,msv:0};
       g.season.pstats[k]=rec;
     }
+    if(contracted(g)){rec.cid=cid;rec.role=role}
     return rec;
+  }
+  function migrateTeams(g){
+    const s=g.season,stats=Object.values(s.pstats);
+    s.pstats={};
+    registerTeams(g);
+    for(const r of stats){
+      const d=playerDef(r.uid);
+      if(!d)continue;
+      const rec=ensureStat(g,owner(g,d.id)?.id??null,d.uid,r.role);
+      for(const k of ['g','a','d','sv','mg','ma','md','msv'])rec[k]+=r[k]||0;
+    }
+    if(g.m?.opp&&['match','comment'].includes(g.phase)){
+      const o=g.m.opp,line=squad(g,club(o.id),false);
+      for(const [i,p] of o.starters.entries()){
+        if(!ownsPlayer(g,p.id))continue;
+        const sub=line.find(q=>q.slotRole===p.slotRole&&!o.starters.some(x=>x.id===q.id));
+        if(sub)o.starters[i]={...sub,stamina:p.stamina};
+      }
+    }
   }
   function addStat(g,cid,uid,role,stat,n=1){
     if(!n||!uid)return;
@@ -5645,7 +5910,7 @@ const League = (() => {
     const month=r===finalRound?'5월':MONTHS[mIdx];
     let grew='';
     if(top.cid===g.season.me){
-      const own=g.starters.concat(g.bench).find(p=>p.uid===top.uid);
+      const own=ownsPlayer(g,d.id);
       if(own){
         const beforeOvr=statsOf(own,g.coach,own.slotRole).ovr;
         if(g.balanceRev>=6){
@@ -5688,7 +5953,7 @@ const League = (() => {
       .slice(0,limit)
       .map(r=>{
         const d=playerDef(r.uid),c=club(r.cid);
-        return {...r,name:d?d.name:r.uid,clubName:c?c.name:'',mine:r.cid===g.season.me};
+        return {...r,name:d?d.name:r.uid,clubName:c?c.name:'자유계약',mine:r.cid===g.season.me};
       });
   }
   function nextSeason(g,b){
@@ -5743,6 +6008,7 @@ const League = (() => {
     const ids=tierIds(nextTier,s.me);
     s.year=prevYear+1;
     s.signings=s.signings.filter(p=>p.year===prevYear);
+    if(contracted(g))restoreSignings(g);
     s.table=ids.map(id=>({id,w:0,d:0,l:0,gf:0,ga:0}));
     s.cup=null;s.bracket=[];s.outcome='';
     s.promoted=false;s.relegated=false;s.promoBonus=0;
@@ -5793,7 +6059,7 @@ const League = (() => {
     const winter=day.league&&day.round===(shortLg?5:8);
     if(stars.length||deals.length||deadline||winter){
      const title=[winter?'🔥 겨울 이적시장 개장!':deadline?'🔒 데드라인 데이 마감 총정리!':'',stars.length?'속보 · 빅 사이닝':''].filter(Boolean).join(' ')||'이적시장 소식';
-     const lines=(stars.length?stars:deals).map(p=>`${p.hijacked?'하이재킹! ':''}${club(p.cid).name}, ${playerDef(p.id).name}(${GRADES[p.grade]}) 전격 영입!`);
+     const lines=(stars.length?stars:deals).map(transferHeadline);
      news.push([title,lines.join(' ')|| (winter?(shortLg?'6라운드부터 7라운드까지, 후반기 주전 경쟁이 다시 시작된다.':'9라운드부터 11라운드까지, 후반기 주전 경쟁이 다시 시작된다.'):'막판에 추가 계약 없이 이적시장이 문을 닫았다.')]);
     }
     const roster=g.starters.concat(g.bench),ban=roster.find(p=>p.ban>0),grown=roster.find(p=>p.heightBonus),ace=roster.find(p=>p.lv>=7);
@@ -5814,6 +6080,11 @@ const League = (() => {
     return news;
   }
 
+  function transferHeadline(p){
+    const source=p.from!=null?`${club(p.from).name}에서 `:'';
+    const fee=p.fee?` · ${p.fee}만원`:'';
+    return `${p.hijacked?'하이재킹! ':''}${club(p.cid).name}, ${source}${playerDef(p.id).name}(${GRADES[p.grade]}) 영입${fee}`;
+  }
   function cupWinners(g,bracket){
     const winners=[g.season.me];
     for(let i=2;i<bracket.length;i+=2)winners.push(aiMatch(g,bracket[i],bracket[i+1]));
@@ -5980,13 +6251,14 @@ const League = (() => {
   return {leagues,cups,club,team,stage,band,rank,standings,playerRankings,qualification,fixtures,
     TIER_META,tierOf,tierInfo,startTierOf,promoRank,
     difficulties,rawPick,defaultPick:rawPick({}),sunderland:sun,rounds,downRank,enterCup,squad,catalogClubs:Object.values(CLUB_BY_KEY),
-    start,newSeason,nextSeason,opponent,finish:finishSeasonMatch,simMatch,resolveMatchKits};
+    start,newSeason,nextSeason,opponent,finish:finishSeasonMatch,simMatch,resolveMatchKits,
+    clubName,leagueStarters,joinTeam,sign,buyerFor,youth,migrateTeams,transferHeadline,ownsPlayer};
 })();
 
 return {version:'rv10',League,ARCH_PROFILE,examCost,roles,roleNames,stages,lanes,directions,formations,five,reading,GRADES,GRADE_CAP,EXAM_GATE,INHERIT_COST,STAT_KEYS,STAT_NAMES,FOOT_LABEL,CARRY_MEMBERS,READINESS,TEAM,LEAGUES,ARCHETYPES:ARCH,TRAITS:TRAIT_DESC,
  BANDS,CATALOG,COACHES,CLUBS,rules,tactics,skills,odds,EXAM_COST,EXAM_TICKET,MARKET_REFRESH_COST,MARKET_MAX_REFRESH,
  playerDef,coachDef,gradeName,maxGradeOf,maxCoachGrade,statsOf,card,coachCard,matchup,matchupInfo,lineupMatchups,opponentOf,sceneView,marketOf,sellValue,fodderCandidates,inheritCandidates,limitLegacyTime,EXTRA_MINUTES,
- BALANCE_REV,ROSTER_REV,EXTRA_SCENES,GH_COST,transferWindow,signingOdds,marketPrice,restoreOffers,swapRole,lobRoute,shotTarget,record,newRun,link,preview,draw,examPreview,options,charges,pkRate,penaltyInput,ending,canDirect,flowOptions,DEADBALL_NEXT,directives,pkDone,relabel,act,migrateV1,addRosters,legacyEngine,scoutCeiling,isDuel};
+ BALANCE_REV,ROSTER_REV,EXTRA_SCENES,GH_COST,transferWindow,signingOdds,marketPrice,restoreOffers,swapRole,lobRoute,shotTarget,record,newRun,link,preview,draw,examPreview,options,charges,pkRate,penaltyInput,shootoutKickers,keeperMemory,ending,canDirect,flowOptions,DEADBALL_NEXT,directives,pkDone,relabel,act,migrateV1,addRosters,legacyEngine,scoutCeiling,isDuel};
 })();
 
 /* Portable ExtraTime FC backups. v2 codes replay the action trail; v1 codes and files replay
@@ -6597,6 +6869,7 @@ function hydrateLegacySnap(x){
  const g=x.g,b=x.b;
  check(g&&typeof g==='object'&&typeof g.seed==='string'&&g.seed.length>0&&g.seed.length<=24);
  const resetView=(g.balanceRev??0)<9;
+ const migrateTeams=(g.balanceRev??0)<11||g.rosterRev!==engine.ROSTER_REV||!g.season?.rosters;
  check(Array.isArray(g.starters)&&(g.starters.length===5||g.starters.length===6)&&Array.isArray(g.bench));
  const reserves=g.bench.length-g.starters.filter(p=>p.emergency).length;
  check(reserves>=4&&reserves<=5);
@@ -6605,7 +6878,7 @@ function hydrateLegacySnap(x){
   check(Array.isArray(g.season.signings));
   for(const p of g.season.signings){
    check(p&&Number.isInteger(p.cid)&&engine.League.club(p.cid)&&Number.isInteger(p.id)&&
-    Number.isInteger(p.grade)&&p.grade>=4&&Number.isInteger(p.year)&&Number.isInteger(p.round));
+    Number.isInteger(p.grade)&&p.grade>=(g.balanceRev>=11?0:4)&&Number.isInteger(p.year)&&Number.isInteger(p.round));
    const grade=engine.playerDef(p.id)?.baseGrade;
    if((resetView||g.rosterRev!==engine.ROSTER_REV)&&p.grade<grade)p.grade=grade;
    check(p.grade>=grade&&p.grade<engine.GRADES.length);
@@ -6619,7 +6892,7 @@ function hydrateLegacySnap(x){
   check(d&&Number.isInteger(p.grade)&&p.grade>=0&&p.grade<engine.GRADES.length);
   p.age??=d.age+years;
   p.ban??=0;
-  if(d.league!=='LOCAL')p.grade=Math.max(p.grade,d.baseGrade);
+  if(d.league!=='LOCAL'&&!p.academy)p.grade=Math.max(p.grade,d.baseGrade);
  }
  check(g.coach&&typeof g.coach==='object'&&Number.isSafeInteger(g.money)&&Number.isSafeInteger(g.gem));
  const cd=engine.coachDef(g.coach);
@@ -6640,6 +6913,7 @@ function hydrateLegacySnap(x){
   item.grade=Math.max(item.grade,d.baseGrade);
  }
  if((g.balanceRev??0)<10)engine.restoreOffers(g);
+ if((g.balanceRev??0)<11&&g.m?.pk)g.m.pk.rounds=3;
  g.rv=10;
  g.balanceRev=engine.BALANCE_REV;
  g.rosterRev=engine.ROSTER_REV;
@@ -6669,6 +6943,7 @@ function hydrateLegacySnap(x){
   g.season.leagueCupWon??=false;
   g.season.uefaWon??=g.mode==='uefa'&&g.phase==='champion';
   g.season.treble??=false;
+  if(migrateTeams)engine.League.migrateTeams(g);
  }
  engine.marketOf(g);
  engine.link(g);
@@ -7305,6 +7580,7 @@ const pitch = (() => {
     c.fillText(s, x, y);
   }
   const cameras={
+    shootout:{k:1.12,line:266,rise:11,distance:11},
     close:{k:.94,line:238,rise:28,distance:6},
     mid:{k:.72,line:212,rise:14,distance:11},
     far:{k:.56,line:190,rise:10.5,distance:19},
@@ -7551,8 +7827,15 @@ const pitch = (() => {
     if(lead&&p.heel)thigh=mix(thigh,-.62,p.heel);
     thigh+=side*p.stance;
     const shin = thigh - (lead&&bike?mix(bend,.4,bike):bend);
-    const kneeX = hipX + 18.8 * sin(thigh), kneeY = hipY + 18.8 * cos(thigh);
-    const footX = kneeX + 18.1 * sin(shin), footY = kneeY + 18.1 * cos(shin);
+    let kneeX = hipX + 18.8 * sin(thigh), kneeY = hipY + 18.8 * cos(thigh);
+    let footX = kneeX + 18.1 * sin(shin), footY = kneeY + 18.1 * cos(shin);
+    if(p.spotKick){
+      const swing=lead?p.follow:0,back=lead?wind:0;
+      kneeX=side*(5.6+3*back-2*swing);
+      kneeY=17-6*stride-10*swing;
+      footX=side*(7+4*back-7*swing);
+      footY=36-8*stride-4*abs(stride)-6*back-24*swing;
+    }
     const m = p.mass, sock = p.kit[2];
     bone(hipX, hipY, kneeX, kneeY, 4.2 * m, 2.84 * m, p.skin, lead);
     const hemX = mix(hipX, kneeX, .57), hemY = mix(hipY, kneeY, .57);
@@ -7562,13 +7845,13 @@ const pitch = (() => {
     const stripeX = mix(kneeX, footX, .18), stripeY = mix(kneeY, footY, .18);
     line(stripeX - cos(shin) * 2.35, stripeY - sin(shin) * 2.35, stripeX + cos(shin) * 2.35, stripeY + sin(shin) * 2.35, p.kit[1], 1.5);
     c.save(); c.translate(footX, footY);
-    c.rotate(-shin * .58 + .22 * (hit - jump) - .45 * slide);
+    c.rotate(p.spotKick?-.32+side*.1:-shin * .58 + .22 * (hit - jump) - .45 * slide);
     poly(ink, -2.7, -1, 1.8, -1.4, 4.1, .2, 8.7, 1.3, 9, 3, 7, 4, -2.8, 3.4);
     line(-1.8, 2.6, 8, 3, lead ? '#f5ed49' : '#7fe5ef', 1.7);
     line(1, .4, 4.1, 1.1, ice, 1);
     c.restore();
     // 3-layer tapered leg-swing motion smear fan (Cartwright smear principle)
-    if (lead && hit > .24 && !p.calm) {
+    if (lead && hit > .24 && !p.calm && !p.spotKick) {
       const power = min(1, (hit - .20) * 1.15);
       const a0 = PI * .5 - thigh - .18;
       const span = .56 + .38 * (volley + bike) + .16 * curl;
@@ -7803,7 +8086,7 @@ const pitch = (() => {
   function pose(p, u, running) {
     p.scorpion=false;p.heel=p.stance=0;
     p.leap = p.slide = p.squat = p.dive = p.lean = p.cheer = p.duel = p.swing = p.tilt = p.volley = p.bicycle = p.curl = 0;
-    p.kickSide = 1; p.calm = false; p.smearCol = '#fff599';
+    p.kickSide = 1; p.spotKick=false; p.calm = false; p.smearCol = '#fff599';
     p.stride = running; p.face = p.atk ? 1 : -1; p.hip = 40;
   }
   function balance(p) {
@@ -7867,7 +8150,7 @@ const pitch = (() => {
     const pivot=s.situation==='pivot'||s.situation==='cutback_zone',via=s.situation==='byline',right=s.gap===s.otherLane;
     const wide=!pk&&s.lane!==1,free=s.situation==='free_direct';
     const isCross=head||flick||lowCross||gkClaim||aerialClear||curvePass||s.ballHeight==='aerial'||['cross_header','corner_kick','free_cross','long_diagonal'].includes(s.situation);
-    const zone=duel?'far':pk||giveGo?'mid':isCross||via?'flank':free||s.situation==='edge_box'||s.situation==='halfspace'?'far':
+    const zone=s.pk?'shootout':duel?'far':pk||giveGo?'mid':isCross||via?'flank':free||s.situation==='edge_box'||s.situation==='halfspace'?'far':
       ['counter','break','cutback_zone','loose','high_press'].includes(s.situation)?'close':'mid';
     const cam=cameras[zone],k=cam.k,wx=x=>cx+(x-cx)/k,wy=y=>goalY+(y-cam.line)/k;
     const spot=wy(turfY(cam,11)),depth=wy(turfY(cam,cam.distance));
@@ -7919,11 +8202,23 @@ const pitch = (() => {
       // Quick outside-boot knock-on touch before sprinting past
       ballSide.swing=.42*sin(PI*part(run,.02,.20));
     }
-    const footPref=pass&&!giveGo?ballSide.def?.foot||'R':a?.foot||ballSide.def?.foot||'R';
-    const kickSideFor=f=>f==='L'?(mirrored?1:-1):f==='B'?(side<0?-1:1):(mirrored?-1:1);
+    const footPref=ballSide.def.foot==='B'?a?.foot||'B':ballSide.def.foot;
+    const kickSideFor=(f,face=1)=>face*dir*(f==='L'||f==='B'&&s.lane===2?-1:1);
+    const spotKick=pk||free&&!pass;
+    if(spotKick&&!a?.slip){
+      const legSide=kickSideFor(footPref);
+      ballSide.spotKick=true;
+      ballSide.follow=ramp(diff,0,.08)*(1-ramp(diff,.11,.28));
+      ballSide.face=pk?legSide:1;
+      ballSide.y=(pk?spot:deadEndY)+(1-stride)*(pk?95:74);
+      ballSide.scale=depthScale(ballSide.y)*deadTakerH/180;
+      ballSide.x=(pk?cx:deadX)-legSide*(7*ballSide.scale+(1-stride)*(pk?150:92));
+      ballSide.stride*=1-plant;
+      ballSide.lean=legSide*ballSide.face*(.18*sin(PI*stride)+.14*ballSide.follow);
+    }
+    ballSide.kickSide=kickSideFor(footPref,ballSide.face);
     if(active){
       ballSide.calm=calm;
-      ballSide.kickSide=kickSideFor(footPref);
       ballSide.smearCol=a?.risk?gold:s.attack?mint:'#ff9eb0';
       ballSide.swing=stolen&&!blocked&&(!pass||giveGo&&u>.23)?0:giveGo&&u>.23?kickAt(diff):kickAt(u-release);
       if(heel){
@@ -7971,7 +8266,7 @@ const pitch = (() => {
         duel?(active?.86*strideAt(arrive,4.6):-.55):(pass?.77:.4)*strideAt(arrive,pass?2.6:1.6),.15*sin(arrive*PI));
       if(pass){
         receiver.calm=calm;
-        receiver.kickSide=kickSideFor(a?.foot||receiver.def?.foot||'R');
+        receiver.kickSide=kickSideFor(receiver.def.foot,receiver.face);
         receiver.smearCol=a?.risk?gold:s.attack?mint:'#ff9eb0';
         if(giveGo){
           receiver.swing=kickAt(u-.30);
@@ -7996,6 +8291,7 @@ const pitch = (() => {
       }
       if(flick){
         third=actor(s,shot,wx(404+78*run)+runOn,wy(428-56*run),1,run,strideAt(run,2));
+        third.kickSide=kickSideFor(third.def.foot,third.face);
         third.swing=passCut?0:kickAt(diff);
       }else if(dummy){
         const id=[s.outlet,2,1,0,3].find(i=>i!=null&&i!==source&&i!==partner);
@@ -8145,10 +8441,10 @@ const pitch = (() => {
     for(const p of visible)balance(p);
     const inPass=pass?part(u,release,kick):0;
     const followPass=ramp(inPass,.05,.91);
-    const bias=pk?0:mix(wide?-63:-37,lay?-12:45,followPass);
+    const bias=pk?s.pk&&s.attack?(s.hint-1)*24*(1-run):0:mix(wide?-63:-37,lay?-12:45,followPass);
     const shuffle=pass?sin(PI*followPass):0;
     const reacting=active&&!stolen&&!tactical;
-    const low=halfVolley||lowWall||['near','square','drop','cutback','under_wall','layoff_shot','low_driven','toe_poke','low_cross','overlap_pass','one_two'].includes(fin);
+    const low=pk?(a?.diveHigh!=null?!a.diveHigh:a?.height<50):halfVolley||lowWall||['near','square','drop','cutback','under_wall','layoff_shot','low_driven','toe_poke','low_cross','overlap_pass','one_two'].includes(fin);
     const high=reacting&&!a.save&&side===0&&target===1&&!chip;
     // A one-on-one keeper who sweeps has to cover real ground to meet the runner at his feet.
     const sweepReach=duelSweep?1.5:1;
@@ -8169,8 +8465,8 @@ const pitch = (() => {
     }
     const pc=shooter.scale,fx=shooter.face;
     const liftAtStrike=pc*(divingHeader?52:head?81:scorpion?76:bike?79:halfVolley?6:volley?27:0);
-    const strikeX=pk?cx:shooter.x+(pass&&!giveGo&&!flick?runOn:-runOn)+fx*pc*(divingHeader?33:head?16:scorpion?-18:bike?22:heel&&!pass?-28:28);
-    const strikeY=pk?spot-6*pc-(a?.pop?15:0):shooter.y-7*pc-liftAtStrike;
+    const strikeX=pk?cx:spotKick?deadX:shooter.x+(pass&&!giveGo&&!flick?runOn:-runOn)+fx*pc*(divingHeader?33:head?16:scorpion?-18:bike?22:heel&&!pass?-28:28);
+    const strikeY=pk?spot-6*deadScale-(a?.pop?15:0):spotKick?deadY:shooter.y-7*pc-liftAtStrike;
     let z=liftAtStrike*ramp(diff,-.16,0);
     let x=pk||head||bike||heel&&!pass?strikeX:shooter.x+fx*pc*(17+4*abs(shooter.stride)+11*plant);
     let y=pk?strikeY:shooter.y-7*pc-3*abs(shooter.stride)-z;
@@ -8289,8 +8585,8 @@ const pitch = (() => {
       const endX=a.save?catchPoint.ballX:tx,endY=a.save?catchPoint.ballY:ty;
       const margin=half-18,startX=clamp(strikeX,cx-margin,cx+margin);
       const outside=a.route==='trivela'||a.route==='outside_curl';
-      const spin=kickSideFor(footPref)*(outside?-1:1);
-      const bend=curlShot?(aim?-aim*(spin===aim?92:64):spin*78):0;
+      const spin=kickSideFor(shooter.def.foot)*(outside?-1:1);
+      const bend=curlShot?spin*(aim===spin?64:92):0;
       const controlX=clamp((startX+endX)/2+2*bend,cx-margin+24,cx+margin-24);
       const arc=chip?142:under?0:low?8:head?18:bike?34:cannon?12:30;
       const controlY=max(bar+22,(strikeY+endY)/2-2*arc);
@@ -8456,7 +8752,23 @@ const pitch = (() => {
     if(tactical&&a.route==='offside_trap'&&run>.55)line(wx(0),mark.y,wx(960),mark.y,gold,4);
     if(!behind&&(!active||u<=kick||under||z>8))oval(x,y+z+sizeBall,1.35*sizeBall,.27*sizeBall,'#0624386e');
     if(!behind)ball(x,y,sizeBall,u*28,streakCol,streakOn&&!evalShotPos,x-prevX,y-prevY,ballSquash);
+    if(!active&&s.pk&&s.attack&&s.aim){
+      const ax=cx+clamp((s.aim.x-50)*4.25,-178,178),ay=234-1.58*s.aim.h;
+      const r=15+(calm?0:2*sin(t*5));
+      oval(ax,ay,r,r,'#031725b8');oval(ax,ay,r,r,gold,3);
+      line(ax-r-5,ay,ax+r+5,ay,ice,2);line(ax,ay-r-5,ax,ay+r+5,ice,2);
+      oval(ax,ay,4,4,gold);
+    }
     c.restore();
+    if(spotKick&&!s.pk&&(!active||u<kick+.06)){
+      c.save();
+      if(mirrored){c.translate(W,0);c.scale(-1,1)}
+      const label=ballSide.def.name+' · '+FC.FOOT_LABEL[footPref];
+      c.fillStyle='#061627ed';c.beginPath();c.roundRect(645,14,300,39,9);c.fill();
+      c.fillStyle=ice;c.textAlign='center';c.font='800 21px "Malgun Gothic",sans-serif';
+      c.fillText(label,795,41,280);
+      c.restore();
+    }
     const whistle=tactical?((a.boxFoulConceded||a.foulConceded||a.dive||a.shirtPull)&&a.call?a.call:a.failedTactic?'볼 소유권 전환':a.call):
       a?.advantage?'어드밴티지 · 경기 계속':'';
     if(whistle&&(tactical?diff>=0:run>.55&&after<.5)){
@@ -8617,6 +8929,10 @@ const pitch = (() => {
     glow(480, 464, 121, col + '7d');
     c.restore();
   }
+  render.aimAt=(x,y)=>{
+    const cam=cameras.shootout,dx=(x*W-W/2)/cam.k,dy=(y*H-cam.line)/cam.k;
+    return {x:Math.round(clamp(50+dx/4.25,8,92)),h:Math.round(clamp((234-goalY-dy)/1.58,5,93))};
+  };
   render.forge = forge;
   render.exam = (ctx, g, t, power, calm, assets) => forge(ctx, g, t, power, calm, assets, true);
   return render;
@@ -9744,7 +10060,7 @@ const SFX = (() => {
     const statLabel={g:'득점',a:'어시',d:'수비',sv:'선방'}[tab]||'기록';
     const rows=L.playerRankings(g,tab,15);
     if(!rows.length)return `${nav}<p>경기를 진행하면 선수 ${statLabel} 순위가 집계됩니다.</p>`;
-    return `${nav}<table class="lg-table"><thead><tr><th>위</th><th>선수</th><th>팀</th><th>포지션</th><th>${statLabel}</th></tr></thead><tbody>${
+    return `${nav}<table class="lg-table"><thead><tr><th>위</th><th>선수</th><th>현재 팀</th><th>포지션</th><th>${statLabel}</th></tr></thead><tbody>${
       rows.map((r,i)=>`<tr class="${r.mine?'mine':''}"><td>${i+1}</td><th scope="row">${copy(r.name)}</th>
         <td>${copy(r.clubName)}</td><td>${roles[r.role]||'-'}</td><td><b>${r[tab]}</b></td></tr>`).join('')
     }</tbody></table>`;
@@ -9755,7 +10071,6 @@ const SFX = (() => {
     if(h.cleanSheet>0)extras.push(`클린시트 +${h.cleanSheet}`);
     return `${copy(L.club(h.foe).short)} ${scoreText(h)} ${h.draw?'무':h.win?'승':'패'} · +${h.total}만원${extras.length?` (${extras.join(' · ')})`:''}`;
   }
-  const signingHeadline=p=>`${L.club(p.cid).name}, ${FC.playerDef(p.id).name}(${FC.GRADES[p.grade]}) 전격 영입!`;
   function roundup(news=false){
     const day=g.season.lastRoundup,h=day.myResult,delta=day.rankDelta;
     if(news){
@@ -9784,7 +10099,7 @@ const SFX = (() => {
       ${btn('standings','순위표','secondary')}
       ${btn('news','뉴스','secondary',0,!g.season.lastRoundup)}
       ${league||cupMatch?btn('simMatch','빠른 진행','secondary',0):''}
-      ${btn('market',`이적시장 <span class="window-pill ${w.deadline?'gold':w.open?'mint':''}">${w.deadline?'데드라인':w.open?'열림':'마감'}</span>`,'secondary marketbtn')}
+      ${btn('market',`이적시장 <span class="window-pill ${w.deadline?'gold':w.open?'mint':''}">${w.status}</span>`,'secondary marketbtn')}
       ${btn('prematch','작전판','secondary')}
       ${btn('kick','경기 시작 '+art('arrow',18),'cta kickoff')}
       ${g.round===0&&g.season.growthReport.length?`<div class="lg-growth-banner">${g.season.growthReport.map(copy).join(' / ')}</div>`:''}</div>`;
@@ -9892,7 +10207,7 @@ const SFX = (() => {
       ${portrait(p, boss, 'hero', 560)}
       <div class="stamp"><b>${FC.gradeName(p.grade)}</b><strong>${boss ? '코치' : roles[slot]}</strong>${art('crest', 28)}</div>
       ${boss ? '' : `<div class="rating">+${p.lv}</div>`}
-      <div class="byline"><small>${copy(d.club)}</small><h1>${copy(d.name)}</h1></div></div></div>`;
+      <div class="byline"><small>${copy(g.season&&!boss?L.team(g).name:d.club)}</small><h1>${copy(d.name)}</h1></div></div></div>`;
   }
   function exam() {
     const x = FC.examPreview(g);
@@ -10113,25 +10428,61 @@ const SFX = (() => {
     const chip = k => `<i class="kit-chip" style="--k1:${k[0]};--k2:${k[1]}"></i>`;
     return `<div class="score" data-comp="${competition()}"><b class="time">${rally ? 'LIVE' : clock(s)}</b><b>${chip(kitsNow.homeKit)}${art('crest', 24)} ${copy(L.team(g).name)}</b>
       <strong>${(pk ? m.score : before(m.score)).join(' : ')}</strong><b>${copy(opp.name)} ${art('away', 24, opp.id)}${chip(kitsNow.awayKit)}</b></div>
-      ${buffBar()}
-      ${pk ? `<div class="penalty">승부차기　${before(pk.score).join(' : ')}　${pk.kicks.map((side, i) => (flash && i === +!s.attack ? side.slice(0, -1) : side).map(ok => ok ? '●' : '×').join(' ')).join('　/　')}</div>` : ''}`;
+      ${pk?'':buffBar()}
+      ${pk?shootoutBoard(pk,before(pk.score),s):''}`;
+  }
+  function shootoutBoard(pk,score,s){
+    const kicks=pk.kicks.map((side,i)=>flash&&i===+!s.attack?side.slice(0,-1):side);
+    const rounds=pk.rounds??5,done=!flash&&FC.ending(g);
+    const n=Math.min(...kicks.map(list=>list.length)),extra=n>rounds||n===rounds&&!done;
+    const track=i=>{
+      const side=kicks[i],start=extra?rounds:0,count=extra?Math.max(1,n-rounds+(done?0:1)):rounds;
+      return `<span class="pk-track">${Array.from({length:count},(_,j)=>{
+        const idx=start+j,v=side[idx],up=!done&&idx===side.length&&i===+(kicks[0].length>kicks[1].length);
+        return `<i class="${v==null?up?'up':'':v?'hit':'miss'}" aria-label="${idx+1}번째 ${v==null?'대기':v?'성공':'실패'}">${v==null?'':v?'✓':'×'}</i>`;
+      }).join('')}</span>`;
+    };
+    return `<div class="pk-board" aria-label="승부차기"><span>우리</span>${track(0)}<strong>${score.join(' : ')}</strong>${track(1)}<span>상대</span></div>`;
+  }
+  function kickStakes(pk,attack){
+    const side=+!attack;
+    for(const goal of [1,0]){
+      const score=pk.score.slice(),kicks=pk.kicks.map(a=>a.slice());
+      kicks[side].push(goal);score[side]+=goal;
+      if(FC.pkDone({score,kicks,rounds:pk.rounds}))return attack?(goal?'넣으면 승리':'실패하면 패배'):(goal?'실점하면 패배':'막으면 승리');
+    }
+    return '';
   }
   let penalty, dial;
   const pkZones=['좌상단','중앙 상단','우상단','좌하단','중앙','우하단'];
-  const pkStyles=['🎯 침착한 구석 슛','🔥 대포알 강슛','🕺 한 박자 페이크','🪶 파넨카 칩슛'];
+  const pkStyles=['침착한 구석 슛','대포알 강슛','한 박자 페이크','파넨카 칩슛'];
+  const zoneAim=zone=>({x:[12,50,88][zone%3],h:zone<3?83:18});
   function penaltyPanel(s){
-    if(penalty?.scene!==s)penalty={scene:s,zone:s.hint===0?5:3,style:0,phase:0,lastNow:null};
+    if(penalty?.scene!==s)penalty={scene:s,zone:s.hint===0?5:3,style:0,phase:s.pk?-Math.PI/2:0,lastNow:null};
     const {zone,style}=penalty,panenka=style===3;
-    const title=s.pk?'승부차기':'페널티킥 · 11m';
+    const pk=g.m.pk,n=s.pk?pk.kicks[+!s.attack].length:0;
+    const title=s.pk?(n>=(pk.rounds??5)?'서든데스':'승부차기')+` · ${n+1}번째`:'페널티킥 · 11m';
     const clue=['왼쪽','정면','오른쪽'][s.hint];
-    const hint=s.attack?`키퍼가 ${clue}을 의식합니다`:`키커의 시선이 ${clue}을 향합니다`;
+    const memory=s.pk&&s.attack?FC.keeperMemory(pk):null;
+    const hint=s.attack?(memory!=null?`두 번 연속 ${clue} 슛 · 키퍼가 대비합니다`:`키퍼가 ${clue}을 의식합니다`):
+      s.pk?`키커의 시선은 ${clue} · 상체를 ${s.highHint?'젖힙니다':'숙입니다'}`:`키커의 시선이 ${clue}을 향합니다`;
     const who=s.attack?g.starters[s.carrier]:g.starters[4];
-    const header=`<div class="row turn">${portrait(who)}<div><small>${title} · ${nameOf(who)}</small>
-      <h2>${s.attack?'골문을 직접 조준하세요':'어느 쪽을 막을까요?'}</h2></div></div>
+    const stakes=s.pk?kickStakes(pk,s.attack):'';
+    penalty.speed=s.pk?(stakes?1.25:1)*(1+(70-FC.statsOf(who,g.coach).men)/150):1;
+    const picker=s.pk&&s.attack?`<select id="pkKicker" aria-label="승부차기 키커">${FC.shootoutKickers(g,0).map(i=>{
+      const p=g.starters[i],st=FC.statsOf(p,g.coach);
+      return `<option value="${i}" ${s.carrier===i?'selected':''}>${nameOf(p)} · ${FC.FOOT_LABEL[player(p).foot]} · 슛 ${st.sho} · 정신력 ${st.men}</option>`;
+    }).join('')}</select>`:'';
+    const header=`<div class="row turn pk-turn">${portrait(who)}<div class="grow"><small>${title}${picker?'':` · ${nameOf(who)}`}${stakes?` · <b class="gold">${stakes}</b>`:''}</small>
+      ${picker||`<h2>${s.attack?'골문을 직접 조준하세요':s.pk?`상대 키커 ${nameOf(opp.starters[s.carrier])} ${footPill(opp.starters[s.carrier])}`:'어느 쪽을 막을까요?'}</h2>`}</div></div>
       <div class="pk-pad"><div class="pk-read">
       <svg viewBox="0 0 32 26" aria-hidden="true"><g transform="rotate(${(s.hint-1)*24} 16 21)" fill="currentColor">
       <circle cx="16" cy="6" r="4"/><path d="M11 11h10l-1 12h-8z"/>
       <path d="M5 8l7 6m8 0 7-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></g></svg>${hint}</div>`;
+    if(s.pk&&!s.attack)return `${header}<div class="pk-net">${pkZones.map((name,i)=>btn('play',i===4?'정면 버티기':name,'zone',10+i)).join('')}</div>
+      <p>막을 곳을 누르세요. 상체를 젖히면 높은 슛, 숙이면 낮은 슛을 노릴 때가 많습니다.</p>
+      <div class="pk-styles">${btn('play','도발 심리전','secondary',4)}${btn('play','자동 선방','secondary',5)}</div>
+      <p>도발하면 실수를 유도하지만 키커의 시선을 따라 뛰어야 합니다.</p></div>`;
     if(!s.attack)return `${header}<div class="pk-net">
       ${btn('play','왼쪽 다이빙','zone dive',0)}
       ${btn('play','정면 버티기<small>파넨카 저격</small>','zone dive',3)}
@@ -10141,7 +10492,7 @@ const SFX = (() => {
     const tip=panenka?'가운데로 살짝 띄웁니다. 키퍼가 버티면 잡힙니다.':
       style===2?'도중에 멈춰 키퍼를 먼저 움직이게 합니다.':style===1?'타이밍이 맞으면 키퍼가 읽어도 뚫을 수 있어요.':
       zone%3===1?'키퍼가 몸을 던지면 가운데가 빕니다.':zone<3?'상단은 키퍼가 닿기 어렵습니다.':'하단 구석은 빗나갈 위험이 작습니다.';
-    return `${header}<div class="pk-net">${pkZones.map((name,i)=>btn('pkZone',name,'zone',i,panenka,pressed(i===(panenka?4:zone)))).join('')}</div>
+    return `${header}${s.pk&&!panenka?`<p>골문을 터치해 조준 · <b class="mint" id="pkAimLabel">${pkZones[zone]}</b></p>`:''}<div class="pk-net">${pkZones.map((name,i)=>btn('pkZone',name,'zone',i,panenka,pressed(i===(panenka?4:zone)))).join('')}</div>
       <div class="pk-styles">${pkStyles.map((name,i)=>btn('pkStyle',name,'secondary',i,false,pressed(style===i))).join('')}</div>
       <p>${tip}</p>
       ${panenka?'':`<canvas id="pkMeter" width="480" height="38" aria-label="임팩트 타이밍"></canvas>
@@ -10150,7 +10501,7 @@ const SFX = (() => {
   }
   function paintDial(now){
     if(penalty.lastNow==null)penalty.lastNow=now;
-    penalty.phase+=Math.max(0,now-penalty.lastNow)*(penalty.style===2?.0034:.0026);
+    penalty.phase+=Math.max(0,now-penalty.lastNow)*(penalty.style===2?.0034:.0026)*penalty.speed;
     penalty.lastNow=now;
     const ctx=dial,value=Math.round(50+50*Math.sin(penalty.phase));
     penalty.value=value;
@@ -10223,7 +10574,7 @@ const SFX = (() => {
     const win = !costly && (a0.nonGoalWin || l.attack === a0.goal);
     const replay=btn('replay','다시 보기','secondary');
     const deadball=FC.DEADBALL_NEXT.includes(l.next);
-    const nextLabel=l.next==='재전개'?'2선 재전개':deadball?`${copy(l.next)} ${l.next.startsWith('상대')?'수비':'차기'}`:FC.ending(g)?'경기 결과':'승부차기';
+    const nextLabel=l.next==='재전개'?'2선 재전개':deadball?`${copy(l.next)} ${l.next.startsWith('상대')?'수비':'차기'}`:FC.ending(g)?'경기 결과':l.pk?l.attack?'골키퍼 차례':'다음 키커':'승부차기';
     const controls=FC.canDirect(g)?`<div class="row"><b>다음 장면</b>${replay}</div>
       <div class="flow-picks">
         ${FC.flowOptions(g).map(([title,sub,mode])=>btn('next',`${title}<small>${sub}</small>`,mode==='balanced'?'primary':'secondary',mode)).join('')}
@@ -10312,6 +10663,10 @@ const SFX = (() => {
     if (live && !landing) {
       const kitsNow = activeKits();
       scene = { ...g.m.scene, duel: FC.isDuel(g, g.m.scene), players: g.starters.map(p=>FC.card(p,g.coach)), oppPlayers: opp.starters, homeKit: kitsNow.homeKit, awayKit: kitsNow.awayKit };
+      if(scene.pk&&scene.attack&&g.phase==='match'){
+        scene.aim=penalty.style===3?{x:50,h:43}:penalty.aim||zoneAim(penalty.zone);
+        surface.canvas.classList.toggle('aimable',penalty.style!==3);
+      }
       const a = g.m.last?.anim;
       const pass = !!a && !scene.pk && (a.header || a.from !== a.shooter);
       const kick=pass?.49:.405;
@@ -10543,7 +10898,7 @@ const SFX = (() => {
     }
   });
   function inspectPlayer(id) {
-    const d = FC.playerDef(id), existing = g.starters.concat(g.bench).find(p => p.id === id);
+    const d = FC.playerDef(id), existing = L.ownsPlayer(g,id);
     const years = Object.entries(d.seasons || {}).map(([key, ys]) => {
       const club = L.catalogClubs.find(c => c.key === key);
       return `<p>${copy(club.name)} · ${ys.map(y => String(y).slice(2) + '/' + String(+y + 1).slice(2)).join('　')}</p>`;
@@ -10554,10 +10909,10 @@ const SFX = (() => {
     const blocked = g.phase !== 'home' ? '선수단 화면에서 영입할 수 있습니다.' : g.scouts.used ? '이번 라운드의 무료 영입을 사용했습니다.' : `이번 라운드는 ${FC.gradeName(FC.scoutCeiling(g))}급까지 영입할 수 있습니다.`;
     const chosen = g.bench.findIndex(p => player(p).role === d.role);
     dialog('inspectPlayer', '선수 상세', `${btn('catalog', '‹ 선수 도감', 'plain mint')}
-      <div class="prospect">${portrait(d, false, '', 400)}<div><small>${copy(d.club)}</small><h2>${copy(d.name)}</h2>
+      <div class="prospect">${portrait(d, false, '', 400)}<div><small>${copy(L.clubName(g,id))}</small><h2>${copy(d.name)}</h2>
       <p>${role(d.role)}　${grade(d.baseGrade)}　${level(preview.lv)}</p></div></div>
       ${profile(preview, g.coach, d.role, false)}
-      ${!available ? `<p class="gold">${blocked}</p>` : existing ? btn('scoutSign', '보유 선수와 합성', 'cta primary', id * 10) :
+      ${existing&&g.season?'<p class="mint">우리 팀 소속입니다.</p>':!available ? `<p class="gold">${blocked}</p>` : existing ? btn('scoutSign', '보유 선수와 합성', 'cta primary', id * 10) :
         `<label for="released">영입하면 아래 후보가 선수단을 떠납니다.</label>
         <select id="released">${rosterRows(g.bench,(p, i) => `<option value="${i}" ${i === chosen ? 'selected' : ''}>${roles[player(p).role]} · ${nameOf(p)}　${FC.gradeName(p.grade)}급 +${p.lv}</option>`)}</select>
         ${btn('scoutSign', '무료 영입 확정', 'cta primary', id * 10)}`}
@@ -10566,7 +10921,9 @@ const SFX = (() => {
   function market() {
     const m = FC.marketOf(g), w=FC.transferWindow(g);
     const canRef = w.open && m.refreshes < m.maxRefreshes && g.money >= m.refreshCost;
-    const topBar = `<div class="window-state ${w.open?'mint':'gold'}">${w.name}${w.open?w.deadline?` · ${g.round===10?'겨울 ':''}데드라인 데이!`:w.remaining==null?'':` · 마감까지 ${w.remaining}R`:` · 다음 개장: ${w.nextLabel}`}</div>
+    const topBar = `<div class="window-state ${w.deadline||!w.open?'gold':'mint'}">${w.name}${!w.open?` · 다음 개장: ${w.nextLabel}`:w.remaining==null?'':w.deadline?
+      ` · 마지막 기회<br>이번 경기(${w.endRound}R)를 시작하면 마감됩니다.`:
+      ` · 이번 경기 포함 ${w.remaining}경기 남음<br>${w.endRound}R 경기 시작 전까지 영입할 수 있습니다.`}</div>
       ${m.reach&&marketTab==='buy'?`<p class="box">${copy(m.reach)}</p>`:''}
       ${g.market.notice&&marketTab==='buy'?`<p role="status" class="box mint">${copy(g.market.notice)}</p>`:''}
       <div class="mkt-top">
@@ -10583,7 +10940,7 @@ const SFX = (() => {
           const d = player(p), st = FC.statsOf(p, g.coach, d.role), val = FC.sellValue(p);
           return `<div class="mkt-sell-row">${portrait(p)}<div class="grow">
             <strong>${role(d.role)} ${copy(d.name)} ${grade(p.grade)} ${level(p.lv)} · OVR ${st.ovr}</strong>
-            <small>${copy(d.club)} · ${copy(d.archetypeKo)} · ${p.age}세 · ${phys(st)}</small></div>
+            <small>${val&&g.season?`매입 구단: ${copy(L.buyerFor(g,p).name)}`:copy(L.team(g).name)} · ${p.age}세 · ${phys(st)}</small></div>
             ${val ? btn('marketSell', `매각 +${val}만원`, 'secondary marketbtn', i) : '<span class="mkt-tag">유스 · 매각 불가</span>'}</div>`;
         })}`;
     }
@@ -10604,7 +10961,7 @@ const SFX = (() => {
           <small>${copy(p.club)} · ${p.age}세 · ${phys(p)} · 종합 <b>${p.ovr}</b></small>
         </div></div>
         ${pills(p)}<p class="trait">${effect(p)}</p>
-        ${item.owned ? '<small class="mint">보유 중 · 영입하면 합성</small>' : !off ? benchSel(item.idx, p.role) : ''}
+        ${!off ? item.owned ? '<small class="mint">보유 중 · 영입하면 합성</small>' : benchSel(item.idx, p.role) : ''}
         <div class="mkt-meta"><span class="mkt-price">${item.price}만원</span>
           ${discounted && !item.walked ? `<small class="mint">정가 ${item.basePrice}만원</small>` : ''}</div>
         <div class="mkt-actions">
@@ -10627,7 +10984,7 @@ const SFX = (() => {
       ${players.map((id, i) => {
         const d = FC.playerDef(id);
         return btn('inspectPlayer', `${portrait(d)}<span><strong>${role(d.role)} ${copy(d.name)} ${grade(d.baseGrade)} ${level(g.scouts.rising === i ? 3 : 1)}</strong>
-          <small>${copy(d.club)} · ${phys(d)} · ${copy(d.archetypeKo)}</small>${pills(d)}<p>${effect(d)}</p></span><em>상세 ›</em>`, 'scout', id);
+          <small>${copy(L.clubName(g,id))} · ${phys(d)} · ${copy(d.archetypeKo)}</small>${pills(d)}<p>${effect(d)}</p></span><em>상세 ›</em>`, 'scout', id);
       }).join('')}
       ${boss == null ? '' : btn('scoutCoach', `${coachCard({ id: boss, grade: FC.coachDef(boss).baseGrade }, '코치')}<em>교체 영입</em>`, 'scout')}
       ${btn('scoutPack', '보급품 받기 · 50만원과 강화석 3개', 'secondary wide')}`;
@@ -10738,13 +11095,14 @@ const SFX = (() => {
       case 'export': exportFile(); return;
       case 'pref': opts[value] = !opts[value]; save(); render(); show('settings'); return;
       case 'lens': opts.still = !opts.still; save(); render(); return;
-      case 'pkZone': penalty.zone=v;SFX.click();render();return;
+      case 'pkZone': penalty.zone=v;penalty.aim=null;SFX.click();render();return;
       case 'pkStyle': penalty.style=v;SFX.click();render();return;
       case 'choiceCat': SFX.click(); choiceCat = value; render(); return;
       case 'pkLock': {
         const {zone,style}=penalty;
         if(style===3)return dispatch('play',6);
-        return dispatch('play',FC.penaltyInput([12,50,88][zone%3],zone<3?83:18,penalty.value??50,style));
+        const aim=penalty.aim||zoneAim(zone);
+        return dispatch('play',FC.penaltyInput(aim.x,aim.h,penalty.value??50,style));
       }
       case 'auto': auto = !auto; render(); return;
       case 'seed': case 'random': {
@@ -10802,7 +11160,7 @@ const SFX = (() => {
       if (key === 'marketBuy') modal.scrollTop=0;
       else if (key === 'marketCoach') toast('새 감독을 영입했습니다!');
       else if (key === 'marketRefresh') toast('이적시장 매물을 새로고침했습니다.');
-      else if (key === 'marketSell') toast('선수 매각 완료! 구단 자금이 들어왔습니다.');
+      else if (key === 'marketSell') toast(g.season?g.market.notice:'선수 매각 완료! 구단 자금이 들어왔습니다.');
       else if (key === 'marketNegotiate') toast(g.market.notice);
       return;
     }
@@ -10813,7 +11171,7 @@ const SFX = (() => {
       toast(`${player(p).name} · ${p.ghDone==='ban'?'도핑 적발로 3경기 출장 정지':`키 +${p.heightBonus}cm 성장`}`);
     }
     if (g.season?.signings.length>prevDeals) {
-      const headlines=g.season.signings.slice(prevDeals).filter(p=>p.grade>=5).map(signingHeadline);
+      const headlines=g.season.signings.slice(prevDeals).filter(p=>p.grade>=5).map(L.transferHeadline);
       if(headlines.length)toast(headlines.join(' · '));
     }
     render(key==='kick'||key==='next');
@@ -10824,6 +11182,21 @@ const SFX = (() => {
     if (key.startsWith('select') && $('.spotlight').getBoundingClientRect().bottom < 0) $('.spotlight').scrollIntoView();
   }
   let prior, gesture;
+  function aimPenalty(e){
+    const canvas=e.target;
+    if(!canvas.matches('#field.aimable'))return;
+    if(e.type==='pointerdown')canvas.setPointerCapture(e.pointerId);
+    else if(!canvas.hasPointerCapture(e.pointerId))return;
+    const box=canvas.getBoundingClientRect();
+    const aim=pitch.aimAt((e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height);
+    scene.aim=penalty.aim=aim;
+    penalty.zone=(aim.x<35?0:aim.x>65?2:1)+(aim.h>=50?0:3);
+    $('#pkAimLabel').textContent=pkZones[penalty.zone];
+    for(const btn of main.querySelectorAll('[data-do="pkZone"]'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.val)===penalty.zone));
+    paint(performance.now());
+  }
+  main.addEventListener('pointerdown',aimPenalty);
+  main.addEventListener('pointermove',aimPenalty);
   document.addEventListener('pointerdown', e => { SFX.unlock(); gesture = e.target.closest('button'); }, true);
   document.addEventListener('pointercancel', () => { gesture = null; });
   document.addEventListener('click', e => {
@@ -10838,9 +11211,10 @@ const SFX = (() => {
   });
   document.addEventListener('change', e => {
     if (e.target?.id === 'fodderPick') dispatch('fodder', Number(e.target.value));
+    if (e.target?.id === 'pkKicker') dispatch('pkKicker', Number(e.target.value));
   });
   document.addEventListener('keydown', e => {
-    if (modal.open || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (modal.open || e.repeat || e.ctrlKey || e.altKey || e.metaKey||e.target.id==='pkKicker') return;
     if (rally) { if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); finish(); } return; }
     if (flash && surface && [' ', 'Escape'].includes(e.key)) { e.preventDefault(); finish(); return; }
     if (flash) return;
