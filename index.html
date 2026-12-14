@@ -1033,7 +1033,7 @@ const roles=['FW','WG','MF','DF','GK'], roleNames=['공격수','윙어','미드�
 const stages=['32강','16강','8강','준결승','결승'];
 const lanes=['위쪽','중앙','아래쪽'], directions=['왼쪽','가운데','오른쪽'];
 const GRADES=['F','D','C','B','A','S','SS','SSS','LEGEND','GOAT'];
-const BALANCE_REV=12,GH_COST=300;
+const BALANCE_REV=13,GH_COST=300;
 const GRADE_CAP=[72,78,83,88,93,97,99,108,114,120];
 const EXAM_GATE=[3,4,5,6,7,8,9,10,12];
 const INHERIT_COST=40;
@@ -2595,9 +2595,14 @@ const PAIR=[3,5,2,0,4,1];
 function canPlay(d,r){return d.role===r||d.altRoles.includes(r)}
 function lineupMatchups(g){
  const o=oppState(g);
- return g.starters.map((p,i)=>{
+ const cards=g.m?.cards,ours=activeSlots(g.starters,cards,0),theirs=activeSlots(o.starters,cards,1);
+ const free=theirs.filter(j=>!ours.some(i=>PAIR[i]===j));
+ return ours.map(i=>{
+  const p=g.starters[i];
   const r=p.slotRole,attack=r!==3&&r!==4;
-  const oppSlot=PAIR[i]??3; const q=o.starters[oppSlot]||o.starters[3], qRole=q.slotRole??(oppSlot===5?3:oppSlot), info=matchupInfo(p,q,attack,null,g.coach,o.coach,r,qRole);
+  const oppSlot=theirs.includes(PAIR[i])?PAIR[i]:free.shift();
+  if(oppSlot==null)return {slot:i,role:roles[r],attack,ourPlayer:p,oppPlayer:null,verdict:'adv',badge:'수적 우위',detail:'전담 마크가 없습니다.'};
+  const q=o.starters[oppSlot],qRole=q.slotRole??(oppSlot===5?3:oppSlot),info=matchupInfo(p,q,attack,null,g.coach,o.coach,r,qRole);
   let rec=null;
   if(info.verdict==='dis'){
    let best=info.delta+5;
@@ -2886,11 +2891,13 @@ function coverSuspensions(g){
  }
 }
 function recoverSquad(g){
+ const dismissed=(g.m?.cards?.r[0]||[]).map(slot=>g.starters[slot]);
  for(const p of g.starters.concat(g.bench)){
   p.stamina=100;
   if(p.ban>0&&!--p.ban)delete p.sentOff;
  }
  for(const p of Object.values(g.formerGrowth))if(p.ban>0)p.ban--;
+ for(const p of dismissed){p.ban=Math.max(p.ban||0,1);p.sentOff=true}
  for(let i=g.starters.length-1;i>=0;i--){
   if(!g.starters[i].emergency)continue;
   exchange(g,i,g.bench.length-1);
@@ -2997,8 +3004,9 @@ function kickoff(g){
  if(topFlight(g))g.m.plan=oppositionPlan(g,opp);
  g.phase='match';g.last=null;g.lastExam=null;g.guard=false;startMove(g);
 }
-function drainSide(list,coach,minute,dt,night){
+function drainSide(list,coach,minute,dt,night,off){
  for(let i=0;i<list.length;i++){
+  if(off?.includes(i))continue;
   const p=list[i],d=playerDef(p),s=statsOf(p,coach,p.slotRole);
   let rate=.8-(s.sta-40)*.0065;
   if(d.trait==='engine')rate*=.7;
@@ -3012,8 +3020,9 @@ function drain(g,minute){
  if(!dt)return;
  m.clock=minute;
  const c1=coachDef(g.coach).cond,c2=coachDef(m.opp.coach).cond;
- drainSide(g.starters,g.coach,minute,dt,c1==='night'||c1==='hiddink');
- drainSide(m.opp.starters,m.opp.coach,minute,dt,c2==='night'||c2==='hiddink');
+ const off=g.balanceRev>=13?m.cards.r:null;
+ drainSide(g.starters,g.coach,minute,dt,c1==='night'||c1==='hiddink',off?.[0]);
+ drainSide(m.opp.starters,m.opp.coach,minute,dt,c2==='night'||c2==='hiddink',off?.[1]);
 }
 function ourUnit(g,i){const p=g.starters[i];return unit(p,g.coach,p.slotRole,p.stamina)}
 function oppUnit(g,i){const o=g.m.opp,p=o.starters[i]||o.starters[3];return unit(p,o.coach,p.slotRole??(i===5?3:i),p.stamina)}
@@ -3024,6 +3033,29 @@ function bestOf(list,score,omit){
 }
 const STYLE={setpiece:'aerial',power_shot:'power',dribble_shot:'dribble',through_pass:'through'};
 function matchCards(m){return m.cards||(m.cards={y:[[],[]],r:[[],[]]});}
+function activeSlots(line,cards,side){
+ return line.map((_,i)=>i).filter(i=>!cards?.r[side].includes(i));
+}
+function excludeDismissed(g){
+ const m=g.m,s=m.scene,cards=matchCards(m);
+ if(g.balanceRev<13||!cards.r.some(list=>list.length))return;
+ const sides=[g.starters,m.opp.starters].map((line,k)=>activeSlots(line,cards,k));
+ const attack=sides[+!s.attack],defence=sides[+s.attack];
+ const forwards=attack.filter(i=>i!==4),backs=defence.filter(i=>i!==4);
+ if(!attack.includes(s.carrier))s.carrier=forwards[0]??4;
+ if(!attack.includes(s.receiver)||s.receiver===s.carrier)s.receiver=forwards.find(i=>i!==s.carrier)??4;
+ if(!attack.includes(s.from))s.from=s.carrier;
+ if(s.wonBy!=null&&!attack.includes(s.wonBy))s.wonBy=s.carrier;
+ if(s.attack){
+  if(!forwards.includes(s.outlet)||s.outlet===s.carrier||s.outlet===s.receiver)
+   s.outlet=forwards.find(i=>i!==s.carrier&&i!==s.receiver)??null;
+  if(s.outlet==null)s.hasOutlet=false;
+ }
+ if(!backs.includes(s.defender))s.defender=backs.at(-1)??4;
+ if(!backs.includes(s.cover)||s.cover===s.defender)s.cover=backs.find(i=>i!==s.defender)??4;
+ if(backs.length<2)s.doubleLine=false;
+ if(s.receiver===4)s.passThreat=false;
+}
 const isDuel=(g,s)=>g.balanceRev>=7&&g.rv!==9&&!s.pk&&!s.inMatchPk&&(s.situation==='counter'||s.situation==='break')&&(!s.runout||s.runout.runner>s.runout.line);
 function bookPlayer(g,b,side,slot,directRed,reason){
  const m=g.m,c=matchCards(m);
@@ -3064,7 +3096,8 @@ function startMove(g,reason='',flow=null){
   receiver=bestOf([0,1,2,3],i=>U(i).b.aerial,[carrier]);
   if(!attack)[carrier,receiver]=[receiver,carrier];
  }
- const defender=3;
+ const defender=g.balanceRev>=13&&m.cards.r[+attack].includes(3)?
+  [5,2,1,0,4].find(i=>!m.cards.r[+attack].includes(i)):3;
  const style=attack?(b=>b.heavy?'aerial':b.agile?'agile':'balanced')(oppUnit(g,defender).b):STYLE[attackKind(oppUnit(g,carrier),setpiece)];
  m.reason=reason;m.chain=reason?m.chain+1:0;m.setpiece=setpiece;
  m.scene={attack,pk:!!pk,extra:item.min>90&&!pk,setpiece,playStyle:style,lane,otherLane,carrier,receiver,defender,gap,foe:m.opp.id,
@@ -3172,7 +3205,12 @@ function arrange(g){
  const isCross=AERIAL_SITS.has(sit);
  const ex=extraSlot(g), has6=g.starters.length>=6;
  const cards=matchCards(m), ourRed=cards.r[0], oppRed=cards.r[1];
- const keepActive=(pool,red)=>{const live=pool.filter(i=>!red.includes(i));return live.length?live:pool;};
+ const keepActive=(pool,red)=>{
+  const live=pool.filter(i=>!red.includes(i));
+  if(g.balanceRev<13)return live.length?live:pool;
+  if(live.length<2)live.push(...rawBoxPool.filter(i=>!live.includes(i)&&!red.includes(i)));
+  return live.length?live:[4];
+ };
  const rawAtkPool=has6?(r===0?[0,1,2,5]:r===2?[0,1,2,5]:[0,1,2]):(r===3?[0,2]:[0,1,2]);
  const rawBoxPool=has6?[0,1,2,3,5]:[0,1,2,3];
  const atkPool=keepActive(rawAtkPool,ourRed);
@@ -3235,6 +3273,7 @@ function arrange(g){
  s.ballHeight=isCross?'aerial':'ground';
  s.hasOutlet=s.attack&&!s.inMatchPk&&(isDirectFk||isCross||(wide||sit==='edge_box'||sit==='halfspace'||sit==='overlap')&&s.outlet!==3&&sit!==counter&&sit!=='loose');
  s.passThreat=!s.attack&&!s.inMatchPk&&!isDirectFk&&!isCross&&!isDuel(g,s)&&(s.gap===s.otherLane||sit==='overlap'||sit==='cutback_zone');
+ excludeDismissed(g);
  // Contextual live football moment tag (scoreline, fatigue, foot angle, physical edge, pitch)
  const carU=s.attack?ourUnit(g,s.carrier):oppUnit(g,s.carrier);
  const recU=s.attack?ourUnit(g,s.receiver):oppUnit(g,s.receiver);
@@ -3298,7 +3337,7 @@ function reading(s){
 }
 function charges(g,i){
  const p=g.starters[i];
- if(!p)return 0;
+ if(!p||g.balanceRev>=13&&g.m?.cards?.r[0].includes(i))return 0;
  const l=p.lv;
  return Math.max(0,(l>=7?2:l>=4?1:0)-(g.m?g.m.used[i]:0));
 }
@@ -3527,8 +3566,9 @@ function matchOptions(g){
    matchup:{verdict:'even',badge:'심리전',delta:0},outlook:outlook(chance)};
  });
  const C=i=>g.tactics.includes(i),R=g.rules[g.round],diff=m.score[0]-m.score[1],h=s.minute>45,opp=m.opp;
- const five=fiveSide(g),r=extraRole(g),extraReady=g.starters[extraSlot(g)].lv>=4;
- const harmony=C(8)&&g.starters.every(p=>p.lv>=3)?8:0,night=C(11)?(diff<0?13:diff===0?3:0):0;
+ const absent=i=>g.balanceRev>=13&&m.cards?.r[0].includes(i);
+ const five=fiveSide(g),r=absent(extraSlot(g))?-1:extraRole(g),extraReady=r!==-1&&g.starters[extraSlot(g)].lv>=4;
+ const harmony=C(8)&&g.starters.every((p,i)=>absent(i)||p.lv>=3)?8:0,night=C(11)?(diff<0?13:diff===0?3:0):0;
  const buffs=m.buffs||[];
  const cards=matchCards(m), redDiff=cards.r[1].length-cards.r[0].length;
  const buffAtk=buffs.reduce((sum,bf)=>sum+(bf.atk||0),0)+(m.gkShaken?9:0)+(redDiff>0?redDiff*8:redDiff*7);
@@ -3581,7 +3621,7 @@ function matchOptions(g){
    const chance=extraCfg.risk?cap(rawChance-22,20,44):cap(rawChance,8,95);
    o.push({kind,animKind:fam,motion,label,family:kind==='shot'?'직접 슛':kind==='pass'?'패스 슛':label,play,who,passer,oppWho:s.defender,keeper:4,line,open,
     chance,post:cap(25+(C(0)?30:0)+(R===1?30:0)+(extraCfg.postBoost||0)+scatter*.7,0,95),sky:cap(scatter,0,50),rebound:m.chain<2&&(C(0)||extraReady),
-    retry:fam==='pass'&&m.chain<2&&g.starters[2].lv>=4,counter:0,setpiece:motion==='setpiece',header:headerFlag,skill,
+    retry:fam==='pass'&&m.chain<2&&!absent(2)&&g.starters[2].lv>=4,counter:0,setpiece:motion==='setpiece',header:headerFlag,skill,
     risk:!!extraCfg.risk,riskReward:extraCfg.riskReward||null,volley:!!extraCfg.volley,
     trait:tr.name,flaw:fl.v?fl.name:'',exploit:dfl.v?dfl.name:'',support:s.allOut?tactics[2][0]:m.chain&&C(7)?tactics[7][0]:tac?tactics[fam==='pass'?4:6][0]:commonTag,
     coachTag:ce>0?coachDef(g.coach).traitName:'',matchup:{verdict:mu.verdict,badge:mu.badge,detail:mu.detail,delta:mu.delta},
@@ -3602,7 +3642,7 @@ function matchOptions(g){
     const op=o[o.length-1];
     op.route=route;op.detail=detail;
     op.rebound=m.chain<2&&(C(0)||r===0&&extraReady);
-    op.retry=op.animKind==='pass'&&m.chain<2&&(g.starters[2].lv>=4||r===2&&extraReady);
+    op.retry=op.animKind==='pass'&&m.chain<2&&(!absent(2)&&g.starters[2].lv>=4||r===2&&extraReady);
    };
    const emit=(kind,spec,line,extraBonus=0,skill=null)=>{
     const [label,detail,route,motion,who,cfg={}]=spec;
@@ -5104,7 +5144,6 @@ function finish(g,b){
  g.money=more?g.money+basePrize+goalBonus+cleanSheet:0;g.gem=more?g.gem+5:0;
  g.shield=more?g.shield+(g.round%2):0;g.tickets=more?g.tickets+1:0;
  recoverSquad(g);
- for(const slot of (m.cards?.r?.[0]||[]))if(g.starters[slot]){g.starters[slot].ban=Math.max(g.starters[slot].ban||0,1);g.starters[slot].sentOff=true}
  if(win&&m.pk)find(b,'moments','승부차기 승리');
  if(more){g.phase='reward';g.offer=deal(g,tactics.length,3,g.tactics)}
  else{g.phase=win?'champion':'out';if(win)b.wins++}
@@ -5237,6 +5276,7 @@ function act(g,b,key,v){
  if(key==='simMatch')return (v===undefined||v===0)&&League.simMatch(g,b);
  if(key==='shape'){
   if(!formations.some(f=>f.role===v)||!(g.phase==='home'||g.phase==='prematch'||g.phase==='match'&&!g.m.pk))return false;
+  if(g.balanceRev>=13&&g.m?.cards?.r[0].includes(extraSlot(g)))return false;
   g.starters[extraSlot(g)].slotRole=v;
   if(g.phase==='match')arrange(g);
   return true;
@@ -6077,7 +6117,7 @@ const League = (() => {
     const draw=stream(g,`pstat:${g.round}:${a}:${b}`);
     if(a===me||b===me){
       const box=g.m&&Array.isArray(g.m.box)?g.m.box:null;
-      if(box&&box.length){
+      if(box&&(box.length||g.balanceRev>=13&&g.m.cards?.r.some(r=>r.length))){
         for(const [cid,uid,role,stat,val] of box)addStat(g,cid,uid,role,stat,val);
       }else{
         recordSimStats(g,a,x,y,draw);
@@ -6410,7 +6450,6 @@ const League = (() => {
     }
     day.news=sportsNews(g);
     recoverSquad(g);
-    for(const slot of (m.cards?.r?.[0]||[]))if(g.starters[slot]){g.starters[slot].ban=Math.max(g.starters[slot].ban||0,1);g.starters[slot].sentOff=true}
     if(win&&m.pk)find(b,'moments','승부차기 승리');
     if(g.mode==='leaguecup')return settleLeagueCup(g,b,win,winners);
     if(g.mode==='uefa')return settleCup(g,b,win,winners);
@@ -6451,7 +6490,8 @@ const League = (() => {
 return {version:'rv10',League,ARCH_PROFILE,examCost,roles,roleNames,stages,lanes,directions,formations,five,reading,GRADES,GRADE_CAP,EXAM_GATE,INHERIT_COST,STAT_KEYS,STAT_NAMES,FOOT_LABEL,CARRY_MEMBERS,READINESS,TEAM,LEAGUES,ARCHETYPES:ARCH,TRAITS:TRAIT_DESC,
  BANDS,CATALOG,COACHES,CLUBS,rules,tactics,skills,odds,EXAM_COST,EXAM_TICKET,MARKET_REFRESH_COST,MARKET_MAX_REFRESH,
  playerDef,coachDef,gradeName,maxGradeOf,maxCoachGrade,statsOf,card,coachCard,matchup,matchupInfo,lineupMatchups,opponentOf,sceneView,marketOf,sellValue,fodderCandidates,inheritCandidates,limitLegacyTime,EXTRA_MINUTES,
- BALANCE_REV,ROSTER_REV,EXTRA_SCENES,GH_COST,transferWindow,signingOdds,marketPrice,restoreOffers,upgradeOffers,swapRole,lobRoute,shotTarget,record,newRun,link,preview,draw,examPreview,options,charges,pkRate,penaltyInput,shootoutKickers,keeperMemory,ending,canDirect,flowOptions,DEADBALL_NEXT,directives,pkDone,relabel,act,migrateV1,addRosters,legacyEngine,scoutCeiling,isDuel,freeKickTakers,kickingFoot,oppositionPlan,tacticalRead};
+ BALANCE_REV,ROSTER_REV,EXTRA_SCENES,GH_COST,transferWindow,signingOdds,marketPrice,restoreOffers,upgradeOffers,swapRole,lobRoute,shotTarget,record,newRun,link,preview,draw,examPreview,options,charges,pkRate,penaltyInput,shootoutKickers,keeperMemory,ending,canDirect,flowOptions,DEADBALL_NEXT,directives,pkDone,relabel,act,migrateV1,addRosters,legacyEngine,scoutCeiling,isDuel,freeKickTakers,kickingFoot,oppositionPlan,tacticalRead,
+ activeSlots,excludeDismissed};
 })();
 
 /* Portable ExtraTime FC backups. v2 codes replay the action trail; v1 codes and files replay
@@ -7140,6 +7180,7 @@ function hydrateLegacySnap(x){
   if(migrateTeams)engine.League.migrateTeams(g);
   if(updateOffers)engine.upgradeOffers(g);
  }
+ if(g.phase==='match')engine.excludeDismissed(g);
  engine.marketOf(g);
  engine.link(g);
  return {v:x.v,rev:x.rev,classic:x.classic||0,origin:x.origin||null,trail:Array.isArray(x.trail)?x.trail:[],
@@ -8322,6 +8363,7 @@ const pitch = (() => {
   function field(s,t,a,u,calm,b,assets) {
     visible.length=0;
     const pk=s.pk||s.inMatchPk,mirrored=!pk&&s.lane===2,dir=mirrored?-1:1;
+    const available=(side,i)=>i!=null&&i!==4&&i<(side?s.oppPlayers:s.players).length&&!s.cards?.r[side].includes(i);
     const active=!!a,cx=pk||s.situation==='free_direct'&&s.lane===1?480:600,gk=players[10];
     // One-on-one: the only man ahead of the ball is the keeper; the defender chases from behind.
     const duel=!pk&&!!s.duel,fin=a?.finish||a?.route;
@@ -8489,15 +8531,17 @@ const pitch = (() => {
         third=actor(s,shot,wx(404+78*run)+runOn,wy(428-56*run),1,run,strideAt(run,2));
         third.kickSide=kickSideFor(FC.kickingFoot(third.def,s.lane),third.face);
         third.swing=passCut?0:kickAt(diff);
-      }else if(dummy){
-        const id=[s.outlet,2,1,0,3].find(i=>i!=null&&i!==source&&i!==partner);
+      }else if(dummy&&s.outlet!=null){
+        const id=[s.outlet,2,1,0,3,5].find(i=>available(+!s.attack,i)&&i!==source&&i!==partner);
         const step=part(u,release,kick);
-        third=actor(s,id,mix(ballSide.x,receiver.x,.51)+100*(step-.5),mix(ballSide.y,receiver.y,.51)+92*(.5-step),1,step,strideAt(step,2));
-        third.leap=.59*sin(PI*part(step,.25,.74));
-        third.stance=third.leap;
+        if(id!=null){
+          third=actor(s,id,mix(ballSide.x,receiver.x,.51)+100*(step-.5),mix(ballSide.y,receiver.y,.51)+92*(.5-step),1,step,strideAt(step,2));
+          third.leap=.59*sin(PI*part(step,.25,.74));
+          third.stance=third.leap;
+        }
       }else if(s.hasOutlet){
         const extra=lay?s.receiver:s.outlet,farRun=lay||giveGo;
-        if(extra!==source&&extra!==partner){
+        if(available(+!s.attack,extra)&&extra!==source&&extra!==partner){
           third=actor(s,extra,farRun?farX-26*run:backX+51*run,farRun?farY:backY-4*run,farRun?-1:1,run,.44*strideAt(run,1.7));
         }
       }
@@ -8515,8 +8559,8 @@ const pitch = (() => {
     const cover=['cover','far_mark','cover_rebound','cutback_cover','through_cover'].includes(a?.route),slide=(a?.route==='slide'||a?.route==='back_tackle')&&!isCross&&!head;
     let mark,support;
     if(burst){
-      const rivals=[s.defender,2,1];
-      for(let j=0;j<(solo?3:2);j++){
+      const rivals=[...new Set([s.defender,2,1,5,3,0])].filter(i=>available(+s.attack,i));
+      for(let j=0;j<Math.min(rivals.length,solo?3:2);j++){
         const beat=solo?.22+j*.26:.54+j*.28,passed=ramp(run,beat-.09,beat+.18);
         const chase=sprint?(j?74:122)*ramp(run,beat-.06,1):solo&&j===2?54*passed:0;
         const lungeX=solo&&j===1?38*passed:0;
@@ -8609,8 +8653,8 @@ const pitch = (() => {
         mark.tilt=-.84*fooled;mark.squat+=.52*fooled;mark.slide=.55*fooled;
         if(nutmeg&&run>.71)mark.face=1;
       }
-      if(wall||!s.attack&&(!active||doubleTeam||s.passThreat||s.doubleLine||cover)){
-        const helper=s.cover??[5,3,2,1,0].find(i=>i!==(s.defender??3)&&i<s.players.length);
+      const helper=[s.cover,5,3,2,1,0].find(i=>i!==(s.defender??3)&&available(+s.attack,i));
+      if(helper!=null&&(wall||!s.attack&&(!active||doubleTeam||s.passThreat||s.doubleLine||cover))){
         if(wall&&!cover){
           support=actor(s,6+helper,mark.x+76,mark.y,-1,close,0);
           support.squat=mark.squat;support.duel=mark.duel;support.leap=mark.leap;
@@ -8876,6 +8920,8 @@ const pitch = (() => {
     }
     visible.sort(order);
     for(const p of visible){
+      const dismissal=a?.card;
+      if(dismissal?.card==='red'&&u>=b.contact&&dismissal.side===+(p.atk!==s.attack)&&dismissal.slot===p.role)continue;
       oval(p.x,p.y+2,(18+p.slide*9)*p.scale,3.6*p.scale,'#00132961');
       figure(p,dir);
     }
@@ -9174,6 +9220,8 @@ const fm2d = (function liveViewer() {
   function createRally(scene, prevMin, opts) {
     if (scene.pk || ['draw_pk','draw_foul','draw_corner','tactical_foul','opp_box_foul','tempo_reset'].includes(scene.restart) || opts.still) return null;
     const { minute, attack, lane, players, oppPlayers, homeKit, awayKit, event } = scene;
+    const active=[FC.activeSlots(players,scene.cards,0),FC.activeSlots(oppPlayers,scene.cards,1)];
+    if(active.some(team=>team.length<3))return null;
     const wide = lane !== 1, aerial = scene.ballHeight === 'aerial';
     const cross = aerial && !attack;
     const feed = cross ? scene.receiver : scene.carrier;
@@ -9191,26 +9239,34 @@ const fm2d = (function liveViewer() {
     backs.splice(wide ? 1 : 2, 0, marker);
     backs.push(4);
     if (has6) backs.push(sixthDef);
-    const sideN = order.length;
+    const sideN = active[+!attack].length;
     const hk = homeKit || ['#1f3a60', '#eef3f9'], ak = awayKit || ['#eef3f9', '#d23b45'];
     const home = hk[0], away = ak[0];
-    const dots = order.concat(backs).map((slot, i) => {
-      const ours = (i < sideN) === attack;
-      const p = (ours ? players : oppPlayers)[slot] || (ours ? players : oppPlayers)[3];
+    const dots = order.concat(backs).flatMap((slot, i) => {
+      const ours = (i < order.length) === attack;
+      if(!active[+!ours].includes(slot))return [];
+      const p = (ours ? players : oppPlayers)[slot];
       const kit = slot === 4 ? (ours ? '#ee8426' : '#7836cd') : (ours ? home : away);
       return { name:p.name, num:p.num, kit, ink:light(kit) > 152 ? '#092139' : '#fff',
-        slot, ours, x:0, y:0, labelX:0, labelY:0, labelWidth:0 };
+        slot, ours, track:i<order.length?i:i-order.length+6, x:0, y:0, labelX:0, labelY:0, labelWidth:0 };
     });
-    const tracks=(has6?runs:[runs[0],runs[1],runs[2],runs[3],runs[4],runs[6],runs[7],runs[8],runs[9],runs[10],runs[12]]).map(track=>track.slice());
+    const tracks=dots.map(d=>runs[d.track].slice());
+    tracks.push(runs[12].slice());
     const set=(id,n,x,y)=>{tracks[id][2*n]=x;tracks[id][2*n+1]=y};
-    const taker=wide?2:3, runnerId=wide?3:2, back=sideN+(wide?1:2), keeper=sideN+4;
+    const index=track=>dots.findIndex(d=>d.track===track);
+    const taker=index(wide?2:3),runnerId=index(wide?3:2),back=index(wide?7:8),keeper=index(10);
+    const midfield=[5,1,0].map(index).filter(i=>i>=0);
+    const link=index(1)>=0?index(1):midfield[0]??runnerId;
+    const pivot=midfield.at(-1)??runnerId;
+    const opponents=[9,7,6,8,11].map(index).filter(i=>i>=0);
+    const [sender,recipient]=opponents;
     const foul=event==='box_foul'||event==='foul'||event==='wide_foul';
     const corner=event==='parry'||event==='deflection';
     const chain=minute===prevMin;
     let danger=attack?'결정적인 득점 기회!':'상대가 골문을 위협합니다!';
-    let route=prevMin?[4,has6?5:0,1,0,runnerId,taker]:[3,1,runnerId,taker];
+    let route=prevMin?[index(4),...midfield,runnerId,taker]:[index(3),link,runnerId,taker];
     // A follow-up in the same attack is already in the final third: never rewind to the goalkeeper.
-    if(chain)route=[1,runnerId,taker];
+    if(chain)route=[link,runnerId,taker];
     const cues=[];
     const cue=(i,e,text)=>{cues[i]={event:e,text}};
     if(foul){
@@ -9224,10 +9280,10 @@ const fm2d = (function liveViewer() {
       cue(1,event,'휘슬! '+dots[back].name+' 경고 · '+danger);
     }else if(corner||event==='rebound'){
       const contact=event==='deflection'?back:keeper;
-      route=chain?[contact,taker]:[3,1,contact,corner?contact:taker];
+      route=chain?[contact,taker]:[index(3),link,contact,corner?contact:taker];
       if(!chain){
-        set(1,3,662,280);set(1,4,720,245);
-        cue(1,'shot',dots[1].name+' · 골문 구석을 노립니다!');
+        set(link,3,662,280);set(link,4,720,245);
+        cue(1,'shot',dots[link].name+' · 골문 구석을 노립니다!');
       }
       set(contact,4,contact===keeper?835:788,220);
       set(contact,5,contact===keeper?831:780,213);
@@ -9241,44 +9297,43 @@ const fm2d = (function liveViewer() {
         cue(route.length-2,event,(chain?'골대를 맞고':'키퍼 손에 맞고')+' 튀어나온 세컨드볼!');
       }
     }else if(scene.wonBy!=null){
-      const winner=order.indexOf(scene.wonBy),relay=winner===runnerId?0:runnerId;
+      const winner=dots.findIndex(d=>d.ours===attack&&d.slot===scene.wonBy),relay=winner===runnerId?pivot:runnerId;
       const action={aerialClear:'헤딩 클리어',gkClaim:'공중 펀칭',wallBlock:'수비벽 차단',save:'선방',
         sweeper:'스위퍼 키퍼의 클리어',slide:'슬라이딩 태클',intercept:'볼 탈취'}[event];
       const long=event==='aerialClear'||event==='gkClaim'||event==='sweeper'||event==='save';
       route=[winner,relay,taker];
-      set(winner,3,winner===4?114:246,240);set(relay,4,507,wide?294:184);set(taker,5,778,wide?165:247);
+      set(winner,3,dots[winner].slot===4?114:246,240);set(relay,4,507,wide?294:184);set(taker,5,778,wide?165:247);
       cue(0,long?'launch':'drive',dots[winner].name+' · '+action+' 이후 빠른 역습!');
       cue(1,'drive',dots[taker].name+' · 역습에 가담합니다!');
     }else if(event==='intercept'||event==='slide'||event==='sweeper'||event==='offside'||event==='line_break'){
       const sweep=event==='sweeper',offside=event==='offside',press=event==='intercept'||event==='line_break';
-      const win=sweep?4:0,x=sweep?222:press?590:offside?328:483;
-      route=offside?[sideN+3,sideN,0,taker]:chain?[sideN+3,win,taker]:[sideN+3,win,runnerId,taker];
+      const win=sweep?index(4):pivot,x=sweep?222:press?590:offside?328:483;
+      route=offside?[sender,recipient,pivot,taker]:chain?[sender,win,taker]:[sender,win,runnerId,taker];
       const n=6-route.length;
       if(press){
-        // Opponent passer tries to feed teammate (sideN+1), defender sprints diagonally across the passing lane to intercept
-        set(sideN+3,n,x+135,175);set(sideN+3,n+1,x+115,182);
-        set(sideN+1,n,x-125,295);set(sideN+1,n+1,x-140,305);
+        set(sender,n,x+135,175);set(sender,n+1,x+115,182);
+        set(recipient,n,x-125,295);set(recipient,n+1,x-140,305);
         set(win,n,x+18,320);set(win,n+1,x,238);
       }else if(event==='slide'){
         // Opponent dribbles inward, defender lunges in from the side for a sliding tackle
-        set(sideN+3,n,x+128,215);set(sideN+3,n+1,x+28,225);
+        set(sender,n,x+128,215);set(sender,n+1,x+28,225);
         set(win,n,x-82,302);set(win,n+1,x+6,232);
       }else if(sweep){
         // Through-ball behind defense, keeper charges out of the box to clear first
-        set(sideN+3,n,x+165,190);set(sideN+3,n+1,x+145,195);
-        set(sideN+1,n,x-35,260);set(sideN+1,n+1,x-65,248);
+        set(sender,n,x+165,190);set(sender,n+1,x+145,195);
+        set(recipient,n,x-35,260);set(recipient,n+1,x-65,248);
         set(win,n,115,240);set(win,n+1,x,235);
       }else{
         set(win,n,x-63,288);set(win,n+1,x,235);
-        set(sideN+3,n,x+108,185);set(sideN+3,n+1,x+35,213);
+        set(sender,n,x+108,185);set(sender,n+1,x+35,213);
       }
       if(offside){
-        set(sideN,n,228,192);set(sideN,n+1,206,216);set(0,n+2,300,237);
+        set(recipient,n,228,192);set(recipient,n+1,206,216);set(pivot,n+2,300,237);
         cue(0,event,'수비 라인 전진! 오프사이드 깃발이 올라갑니다');
         cue(1,'restart','간접 프리킥 · 수비가 재빨리 공을 놓습니다');
       }else{
         cue(0,press?'intercept':event,sweep?'스위퍼 키퍼가 박스 밖으로 뛰쳐나와 스루패스를 차단!':press?dots[win].name+' · 패스 길목 차단 · 가로채기!':dots[win].name+' · 과감한 슬라이딩 태클로 볼 탈취!');
-        if(press||sweep)cues[0].target=sideN+1;
+        if(press||sweep)cues[0].target=recipient;
         if(!chain)cue(1,sweep?'launch':'drive',sweep?'키퍼의 긴 킥 한 번에 중원을 건넙니다!':'탈취 직후 전진 패스 · 속공입니다!');
       }
       set(taker,5,778,wide?165:247);
@@ -9300,10 +9355,10 @@ const fm2d = (function liveViewer() {
     const steps = route.slice(1).map((to, i) => {
       const from = route[i], a = dots[from].name, b = dots[to].name;
       const text = !prevMin && !i ? `${subject(a)} ${b}에게 킥오프 패스` :
-        from === 4 ? `${subject(a)} ${b}에게 짧게 내줍니다` :
-        to === 2 ? `${subject(a)} 측면을 파고드는 ${b}에게 패스` :
-        to === 3 ? `${subject(a)} ${b}에게 찔러 줍니다` :
-        to === 0 || to === 5 ? `${subject(a)} 압박을 피해 ${b}에게 백패스` :
+        dots[from].slot === 4 ? `${subject(a)} ${b}에게 짧게 내줍니다` :
+        dots[to].track === 2 ? `${subject(a)} 측면을 파고드는 ${b}에게 패스` :
+        dots[to].track === 3 ? `${subject(a)} ${b}에게 찔러 줍니다` :
+        dots[to].track === 0 || dots[to].track === 5 ? `${subject(a)} 압박을 피해 ${b}에게 백패스` :
         `${subject(a)} 중원에서 ${b}에게 패스`;
       return { from, to, text, ...cues[i] };
     });
@@ -9561,7 +9616,7 @@ const fm2d = (function liveViewer() {
       }
     }
     if(e==='offside'){
-      const x=r.dots[0].x,y=r.attack?31:449;
+      const x=r.dots[step.to].x,y=r.attack?31:449;
       c.strokeStyle='#ffcf32';c.lineWidth=3;c.setLineDash([8,6]);
       c.beginPath();c.moveTo(x,42);c.lineTo(x,438);c.stroke();c.setLineDash([]);
       c.translate(x,y);c.scale(direction,direction);
@@ -9581,8 +9636,8 @@ const fm2d = (function liveViewer() {
   function tokens(c, r, step, f) {
     const dots = r.dots, sideN = r.sideN || 5, actor = f < .7 ? step.from : step.to;
     official(c, r.x, r.y, false);
-    official(c, r.attack ? dots[0].x : dots[sideN + 2].x, 31, true);
-    official(c, r.attack ? dots[sideN + 2].x : dots[0].x, 449, true);
+    official(c, r.attack ? dots[0].x : dots[r.back].x, 31, true);
+    official(c, r.attack ? dots[r.back].x : dots[0].x, 449, true);
     // Subtle pass trail connecting passer to ball during flight
     if (f > .32) {
       const src = dots[step.from];
@@ -10533,49 +10588,64 @@ const SFX = (() => {
   }
 
   function opposition() {
-    const repP = opp.starters[report] || opp.starters[0];
+    const live=FC.activeSlots(opp.starters,g.m?.cards,1);
+    if(!live.includes(report))report=live[0];
+    const repP = opp.starters[report];
     const repRole = repP?.slotRole ?? (report === 5 ? 3 : report);
     return `${coachCard(opp.coach, '상대 코치')}
-      <div class="five">${rosterRows(opp.starters,(p, i) => btn('report', `${portrait(p)}<span>${lineRole(i)} ${grade(p.grade)}</span><b>${nameOf(p)}${signedBadge(p)}</b>`, `mini ${report === i ? 'on' : ''}`, i, false, pressed(report === i)))}</div>
+      <div class="five">${rosterRows(opp.starters,(p, i) => live.includes(i)?btn('report', `${portrait(p)}<span>${lineRole(i)} ${grade(p.grade)}</span><b>${nameOf(p)}${signedBadge(p)}</b>`, `mini ${report === i ? 'on' : ''}`, i, false, pressed(report === i)):'')}</div>
       ${profile(repP, opp.coach, repRole)}
-      <div class="lines">${matchups.filter(m => m.oppPlayer.id === repP.id).map(m =>
+      <div class="lines">${matchups.filter(m => m.oppPlayer?.id === repP.id).map(m =>
         `<p>${role(m.ourPlayer.slotRole)} ${nameOf(m.ourPlayer)} ${badge(m)} ${copy(m.detail)}</p>`).join('')}</div>`;
+  }
+  function headcount(){
+    return [g.starters,opp.starters].map((line,side)=>FC.activeSlots(line,g.m?.cards,side).length).join('대');
   }
   function formation(live) {
     const idx = g.starters.length >= 6 ? 5 : 1;
     const p = g.starters[idx], r = p.slotRole, active = FC.formations.find(f => f.role === r) || FC.formations[0];
-    const shape = g.starters.length >= 6
-      ? `수비 ${r===3?2:1} · 중원 ${r===2?2:1} · 윙 1 · 공격 ${r===0?2:1}`
-      : `수비 ${r===3?2:1} · 중원 ${r===2?2:1} · 공격 ${r===0?2:1}`;
-    return `<section class="shape panel" aria-label="선발 배치">
-      <div class="row"><h2>6대6 배치</h2><b>GK 1 · ${shape}</b></div>
-      <div class="pick">${FC.formations.map(f=>btn('shape', `${f.name}<small>${f.shape}</small>`, r===f.role?'on':'',f.role,live&&!!g.m.pk,pressed(r===f.role))).join('')}</div>
-      <p>${role(r)} ${nameOf(p)} · ${active.hint} ${live?'배치만 바꾸면 교체 횟수는 그대로입니다.':''}</p></section>`;
+    const counts=[0,0,0,0,0];
+    for(const m of matchups)counts[m.ourPlayer.slotRole]++;
+    const shape=`수비 ${counts[3]} · 중원 ${counts[2]} · 윙 ${counts[1]} · 공격 ${counts[0]}`;
+    const top=`<section class="shape panel" aria-label="선발 배치">
+      <div class="row"><h2>${headcount()} 배치</h2><b>GK ${counts[4]} · ${shape}</b></div>`;
+    if(live&&g.m.cards.r[0].includes(idx))return top+'<p>자유 포지션 선수가 퇴장해 배치를 변경할 수 없습니다.</p></section>';
+    const short=matchups.length<g.starters.length;
+    const picks=FC.formations.map(f=>{
+      const next=counts.slice();
+      next[r]--;next[f.role]++;
+      const title=short?`${['공격','윙','중원','수비'][f.role]} ${next[f.role]}명`:f.name;
+      const layout=short?`${next[3]}–${next[2]}–${next[1]+next[0]}`:f.shape;
+      return btn('shape',`${title}<small>${layout}</small>`,r===f.role?'on':'',f.role,live&&!!g.m.pk,pressed(r===f.role));
+    });
+    return `${top}<div class="pick">${picks.join('')}</div>
+      <p>${role(r)} ${nameOf(p)} · ${short?'남은 선수끼리 위치를 조정합니다.':active.hint} ${live?'배치만 바꾸면 교체 횟수는 그대로입니다.':''}</p></section>`;
   }
   function duelList(live) {
-    return `<section class="duels panel"><div class="row heading"><h2>선발 6명 상성 분석</h2>
+    return `<section class="duels panel"><div class="row heading"><h2>${live?'출전':'선발'} ${matchups.length}명 상성 분석</h2>
       ${btn('opponent', '상대 명단 ›', 'plain mint')}</div>
       <div class="row teams"><b>${copy(L.team(g).name)}</b><b>${copy(opp.name)}</b></div>
       ${rosterRows(g.starters,(p,i) => {
-        const m=matchups[i];
+        const m=matchups.find(pair=>pair.slot===i);
+        if(!m)return '';
         const a = m.ourPlayer, z = m.oppPlayer, on = m.slot === rosterSlot;
         return btn('duel', `<div class="duelist">${portrait(a)}<span><strong>${role(a.slotRole)} ${nameOf(a)}${i===5?' · 자유':''}</strong>
           <small>${grade(a.grade)} ${level(a.lv)}　${phys(FC.statsOf(a,g.coach))}</small>${suspension(a)}${a.emergency?'<small>긴급 유스</small>':''}</span></div>
           ${badge(m)}
-          <div class="duelist reverse">${portrait(z)}<span><strong>${nameOf(z)}${signedBadge(z)} ${lineRole(z.slotRole)}</strong>
-          <small>${phys(player(z))}　${grade(z.grade)} ${level(z.lv)}</small></span></div>`,
+          <div class="duelist reverse">${z?`${portrait(z)}<span><strong>${nameOf(z)}${signedBadge(z)} ${lineRole(z.slotRole)}</strong>
+          <small>${phys(player(z))}　${grade(z.grade)} ${level(z.lv)}</small></span>`:'전담 마크 없음'}</div>`,
           'duel ' + (on ? 'on' : ''), m.slot, false, pressed(on));
       })}</section>`;
   }
   function substitution(live) {
     if(!g.bench.length)return '<section class="swap panel">교체할 선수가 없습니다.</section>';
-    const m = matchups[rosterSlot], a = m.ourPlayer, z = m.oppPlayer;
+    const m = matchups.find(pair=>pair.slot===rosterSlot), a = m.ourPlayer, z = m.oppPlayer;
     const choice = g.bench[reserve], d = player(choice), r = FC.swapRole(g,rosterSlot,choice), natural = d.role === r;
-    const zSlot = z.slotRole ?? player(z).role;
+    const zSlot = z?.slotRole;
     const lock = live && (!g.m.subsLeft || g.m.pk);
     const st = FC.statsOf(choice, g.coach, r);
     const wrongLine = false;
-    const proposed = FC.matchupInfo(choice, z, m.attack, null, g.coach, opp.coach, r, zSlot);
+    const proposed = z?FC.matchupInfo(choice, z, m.attack, null, g.coach, opp.coach, r, zSlot):m;
     return `<section class="swap panel"><div class="row heading"><h2>${live ? `선수 교체 · ${g.m.subsLeft}회 남음` : '선발 교체'}</h2>
       <small>${role(r)} ${nameOf(a)} 교체 후보</small></div>
       <div class="five bench4">${rosterRows(g.bench,(p, i) => btn('reserve', `${portrait(p)}<span>${role(player(p).role)} ${grade(p.grade)}</span>
@@ -10586,7 +10656,7 @@ const SFX = (() => {
       ${stats(st, r)}${pills(d)}<p>${natural ? '주 포지션' : d.altRoles.includes(r) ? '보조 포지션' : '다른 포지션 · 능력치 하락 주의'} · ${effect(d)}</p>
       ${btn(live ? 'sub' : 'swap', choice.ban>0 ? `출장 정지 ${choice.ban}경기` : lock ? g.m.pk ? '승부차기 중 교체 불가' : '교체 기회 소진' : wrongLine ? '골키퍼는 골키퍼끼리만 교체' : `${nameOf(choice)} 투입 ${art('arrow', 20)}`, 'cta primary wide', rosterSlot * 10 + reserve, lock||wrongLine||choice.ban>0)}
       <div class="analysis">${badge(proposed)}<p>교체 후 · ${copy(proposed.detail)}</p></div>
-      ${profile(z, opp.coach, zSlot)}</section>`;
+      ${z?profile(z, opp.coach, zSlot):''}</section>`;
   }
   function board(live) {
     return `<div class="board"><div>${formation(live)}${duelList(live)}
@@ -10605,9 +10675,10 @@ const SFX = (() => {
       ${btn('kick', '킥오프 ' + art('arrow', 20), 'cta kickoff')}</section>${board(false)}`;
   }
   function selectDuel(slot) {
-    rosterSlot = slot;
-    const suggested = matchups[slot].recommendedBenchIdx;
-    reserve = suggested != null && suggested >= 0 ? suggested : Math.max(0, g.bench.findIndex(p => !p.ban && player(p).role === g.starters[slot].slotRole));
+    const pair=matchups.find(m=>m.slot===slot)||matchups[0];
+    rosterSlot = pair.slot;
+    const suggested = pair.recommendedBenchIdx;
+    reserve = suggested != null && suggested >= 0 ? suggested : Math.max(0, g.bench.findIndex(p => !p.ban && player(p).role === pair.ourPlayer.slotRole));
   }
   function lineupChanged() {
     if (sheet === 'subs') show('subs');
@@ -10618,8 +10689,9 @@ const SFX = (() => {
     if (m.gkShaken) list.push('<span class="buffchip goldchip">상대 키퍼 동요 · 경기 종료까지</span>');
     const cards = m.cards, nm = (line, i) => copy(FC.playerDef(line[i])?.name || '선수');
     if (cards) {
-      for (const i of cards.r[0]) list.push(`<span class="buffchip redchip"><i class="rc-pip"></i>${nm(g.starters, i)} 퇴장 · 한 명 부족</span>`);
-      for (const i of cards.r[1]) list.push(`<span class="buffchip goldchip"><i class="rc-pip"></i>상대 ${nm(m.opp.starters, i)} 퇴장 · 한 명 우세</span>`);
+      if(cards.r.some(team=>team.length))list.push(`<span class="buffchip">${headcount()}</span>`);
+      for (const i of cards.r[0]) list.push(`<span class="buffchip redchip"><i class="rc-pip"></i>${nm(g.starters, i)} 퇴장</span>`);
+      for (const i of cards.r[1]) list.push(`<span class="buffchip goldchip"><i class="rc-pip"></i>상대 ${nm(m.opp.starters, i)} 퇴장</span>`);
       const warned = cards.y[0].filter(i => !cards.r[0].includes(i));
       if (warned.length) list.push(`<span class="buffchip yelchip">경고 ${warned.map(i => nm(g.starters, i)).join(' · ')} · 한 장 더 받으면 퇴장</span>`);
     }
@@ -10779,7 +10851,7 @@ const SFX = (() => {
     if (!cd) return '';
     const who = `${cd.side ? '상대 ' : ''}${copy(cd.name)}`, red = cd.card === 'red';
     const text = red
-      ? `${who} ${cd.secondYellow ? '경고 누적 ' : ''}퇴장 · ${cd.side ? '남은 경기 한 명 우세' : '남은 경기 한 명 부족 · 다음 경기 출장 정지'}`
+      ? `${who} ${cd.secondYellow ? '경고 누적 ' : ''}퇴장 · ${headcount()}${cd.side?'':' · 다음 경기 출장 정지'}`
       : `${who} 옐로카드 · ${cd.side ? '한 장 더 받으면 퇴장' : '한 장 더 받으면 퇴장 · 거친 수비 주의'}`;
     return `<p class="card-alert ${red ? 'red' : 'yellow'}"><i class="card-icon ${red ? 'red' : 'yellow'}"></i>${text}<small>${copy(cd.reason)}</small></p>`;
   }
@@ -10812,18 +10884,19 @@ const SFX = (() => {
   }
 
   function livePanel() {
-    const rows = rally.dots.map((p, i) => ({ ...p, i })).sort((a,b) =>
-      g.starters[a.slot].slotRole-g.starters[b.slot].slotRole || a.slot-b.slot || b.ours-a.ours);
+    const rows = rally.dots.map((p, i) => ({ ...p, i,role:(p.ours?g.starters:opp.starters)[p.slot].slotRole }))
+      .sort((a,b)=>a.role-b.role||a.slot-b.slot||b.ours-a.ours);
+    const row=[1,1];
     return `<div class="live-tools"><h2>실시간 중계</h2>
       ${btn('liveSpeed', opts.fast ? '2x' : '1x', 'secondary', '', false, 'title="중계 속도 전환"')}
       ${btn('skip', '건너뛰기', 'secondary')}</div>
       <div class="live-team"><h3>${copy(L.team(g).name)}</h3><h3>${copy(opp.name)}</h3>
-      ${rows.map(p => `<span data-live="${p.i}"><i style="background:${p.kit};color:${p.ink}">${p.num}</i>${copy(p.name)}</span>`).join('')}</div>`;
+      ${rows.map(p => `<span data-live="${p.i}" style="grid-area:${++row[+!p.ours]} / ${p.ours?1:2}"><i style="background:${p.kit};color:${p.ink}">${p.num}</i>${copy(p.name)}</span>`).join('')}</div>`;
   }
   function match() {
     const m = g.m, comment = g.phase === 'comment';
     return `<div class="match"><section class="field panel">${score()}<div class="broadcast">
-      <canvas id="field" width="1440" height="810" aria-label="${rally ? '6대6 전술 중계' : '6대6 골문 앞 중계'}"></canvas>
+      <canvas id="field" width="1440" height="810" aria-label="${headcount()} ${rally ? '전술 중계' : '골문 앞 중계'}"></canvas>
       ${comment && !flash && m.last.anim.goal ? '<strong class="goalmark">GOAL!</strong>' : ''}</div>
       <div class="row controls">${btn('matchlog', '중계 기록 ›', 'plain')}${btn('lens', reducedMotion() ? '고정 시점' : '중계 시점', 'plain')}
       ${btn('auto', `자동 진행 ${auto ? '켜짐' : '꺼짐'}`, 'plain', '', false, pressed(auto))}
@@ -10877,7 +10950,7 @@ const SFX = (() => {
     stage = $('#arena')?.getContext('2d'); surface = $('#field')?.getContext('2d');
     if (live && !landing) {
       const kitsNow = activeKits();
-      scene = { ...g.m.scene, duel: FC.isDuel(g, g.m.scene), players: g.starters.map(p=>FC.card(p,g.coach)), oppPlayers: opp.starters, homeKit: kitsNow.homeKit, awayKit: kitsNow.awayKit };
+      scene = { ...FC.sceneView(g), homeKit: kitsNow.homeKit, awayKit: kitsNow.awayKit };
       if(scene.pk&&scene.attack&&g.phase==='match'){
         scene.aim=penalty.style===3?{x:50,h:43}:penalty.aim||zoneAim(penalty.zone);
         surface.canvas.classList.toggle('aimable',penalty.style!==3);
@@ -11293,7 +11366,7 @@ const SFX = (() => {
       case 'page': indexPage = v; filterCatalog(); return;
       case 'inspectPlayer': inspectPlayer(v); return;
       case 'locker': $('.squad').scrollIntoView(); return;
-      case 'opponent': report = matchups[rosterSlot].oppPlayer.slotRole ?? 0; show(key); return;
+      case 'opponent': report = matchups.find(m=>m.slot===rosterSlot)?.oppSlot??0; show(key); return;
       case 'report': report = v; show('opponent'); return;
       case 'subs': selectDuel(g.m.scene.attack ? g.m.scene.carrier : g.m.scene.defender); show('subs'); return;
       case 'reserve': reserve = v; lineupChanged(); return;
