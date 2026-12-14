@@ -426,28 +426,17 @@ footer b { color:var(--sub); letter-spacing:.04em }
 .turn h2 { margin:5px 0 }
 .readplay { color:var(--text); font-size:14px; font-weight:650; line-height:1.4; margin:-2px 0 4px; border-left:2px solid var(--mint); padding-left:10px }
 .readplay.defending { border-color:#ff8693 }
-.choice { flex:1; padding:14px 16px; display:flex; flex-direction:column; align-items:stretch; text-align:left; background:#16263c; border:1px solid #2c4362; border-radius:12px; gap:5px; box-shadow:none; transition:border-color .15s,transform .15s }
+.choice { flex:1; padding:12px 14px; display:flex; flex-direction:column; align-items:stretch; justify-content:center; text-align:left; background:#16263c; border:1px solid #2c4362; border-radius:12px; gap:4px; box-shadow:none; transition:border-color .15s,transform .15s }
 .choice:hover:not(:disabled) { border-color:var(--mint); transform:translateY(-1px) }
 .choice .row { justify-content:flex-start; gap:7px }
 .choice strong { font-size:16px; letter-spacing:-.03em; margin-right:auto }
 .choice i { background:#2e4663; width:24px; line-height:24px; font:760 14px/24px var(--digits); text-align:center; border-radius:5px; flex:none }
-.choice p { font-size:13px; color:var(--faint) }
-.choice small { color:#8fc9d2; font-size:12px }
-.choice small:empty { display:none }
+.choice p { font-size:13px; color:var(--sub); padding-left:31px; word-break:keep-all }
+.choice .badge { flex:none }
 .choice.gambit { border-color:#9e6f35; background:linear-gradient(145deg,#2e2524,#1a1f31); box-shadow:inset 3px 0 var(--gold),inset 0 1px 0 #ffdb8a1a }
 .choice.gambit:hover:not(:disabled) { border-color:var(--gold) }
 .choice.gambit i { background:#59401f; color:var(--gold) }
-.choice-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; margin:2px 0 2px }
-.choice-tab { display:flex; align-items:center; justify-content:center; gap:5px; min-height:42px; padding:7px 8px; border-radius:10px; border:1px solid #2c4362; background:#112036; color:var(--sub); font-size:14px; font-weight:750; letter-spacing:-.02em; transition:border-color .15s,background .15s,color .15s }
-.choice-tab:hover:not(:disabled) { border-color:#4c6e96; color:var(--text) }
-.choice-tab span { display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:#1f334f; color:#9dc0d8; font:760 11.5px/1 var(--digits) }
-.choice-tab.on { background:#133935; border-color:var(--mint); color:#eafff9; box-shadow:inset 0 1px 0 #70ffd826 }
-.choice-tab.on span { background:var(--mint); color:#05221c }
-.choice-tab.gambit { border-color:#6e4e23; color:#f2cf84 }
-.choice-tab.gambit.on { background:linear-gradient(145deg,#3b2b15,#241f2d); border-color:var(--gold); color:#ffebad }
-.choice-tab.gambit.on span { background:var(--gold); color:#241705 }
 .badge.risk { color:#ffdf8c; background:#4f3518; border:1px solid #8c632b }
-.reward-hint { display:inline-block; font-size:12px; font-weight:700; color:#ffd778; margin-top:2px }
 .buffbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:7px 14px; background:#091323; border-bottom:1px solid #22354f }
 .buffchip { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:760; background:#143834; color:var(--mint); border:1px solid #2c7a6c }
 .buffchip.goldchip { background:#3c2d17; color:#ffe08c; border-color:#8a6429 }
@@ -502,7 +491,6 @@ dialog[data-sheet=market] { width:min(820px,96vw) }
 .flow-note { font-weight:800; font-size:14px; padding:6px 0 }
 .opposition-read { background:#0a1c2b; border-left:3px solid var(--gold); border-radius:5px; padding:7px 10px; color:#e1ecf8; font-size:13px; line-height:1.45; word-break:keep-all }
 .opposition-read b { color:var(--gold); margin-right:7px }
-.counter-hint { font-size:12px; font-weight:800; margin-right:7px }
 @media(max-width:680px){ .opposition-read { font-size:12px; padding:5px 8px } }
 .tags { flex-wrap:wrap }
 .playing { display:flex; flex-direction:column; flex:1; align-items:center; justify-content:center; gap:16px }
@@ -718,12 +706,9 @@ textarea { resize:vertical; font:13px/1.4 monospace; word-break:break-all }
   .readplay { font-size:13px }
   main:is([data-phase="match"],[data-phase="comment"]) header .bank { display:none }
   .choice { padding:9px 10px; gap:4px; min-height:68px }
-  .choice-tabs { gap:4px }
-  .choice-tab { min-height:38px; padding:6px 4px; font-size:12.5px; gap:3px }
-  .choice-tab span { min-width:16px; height:16px; font-size:10.5px; padding:0 4px }
   .choice .row { gap:5px }
   .choice strong { font-size:15px }
-  .choice p,.choice small { font-size:12px }
+  .choice p { font-size:12px; padding-left:29px }
   .badge { font-size:11px; padding:4px 5px; max-width:43% }
   .comment { padding:13px 7px }
   .comment p { font-size:14px }
@@ -811,8 +796,6 @@ dialog[data-sheet=seasonPicker] { width:min(670px,96vw) }
 .pill.con { background:#3a1b25; color:#ffa8b1; border-color:#8a3a4a }
 .stats .core label { color:var(--mint) }
 .stats .weak label { color:#ff9aa5 }
-.flaw-tag { color:#ffa8b1; font-weight:700 }
-.exploit-tag { color:#7ff0cf; font-weight:700 }
 .treble-banner { margin:10px 0; padding:14px 16px; border-radius:14px; text-align:center; background:linear-gradient(135deg,#4a3410,#1c3a5c 55%,#103a39); border:2px solid var(--gold); color:#fff3c9 }
 .treble-banner strong { display:block; font-size:24px; letter-spacing:-.3px; color:var(--gold) }
 .pot-pill{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(16,185,129,.2);color:#6ee7b7;vertical-align:middle}
@@ -876,11 +859,10 @@ dialog[data-sheet=seasonPicker] { width:min(670px,96vw) }
   .readplay { margin:0; padding-left:7px; font-size:12px; line-height:1.35 }
   .choices .choice { display:grid; grid-template-columns:minmax(0,1fr) auto; flex:auto; min-height:48px; padding:6px 8px; gap:2px 6px; line-height:1.25 }
   .choice .row { grid-column:1/-1; gap:5px }
-  .choice small,.choice p { grid-column:1/-1; overflow-wrap:anywhere }
+  .choice p { grid-column:1/-1; padding-left:25px; overflow-wrap:anywhere }
   .choice strong { font-size:14px; min-width:0 }
   .choice i { width:20px; font-size:12px; line-height:20px }
   .choice .badge { padding:3px 4px }
-  .choice .reward-hint { grid-column:1/-1; margin:0 }
   footer { flex-wrap:wrap; padding-bottom:calc(8px + env(safe-area-inset-bottom,0px)) }
   footer .plain { white-space:normal; min-width:0 }
   footer b { overflow-wrap:anywhere }
@@ -892,9 +874,6 @@ dialog[data-sheet=seasonPicker] { width:min(670px,96vw) }
 .foot-pill { display:inline-flex; align-items:center; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:800; letter-spacing:-.2px; background:#192c44; color:#b9d4f2; border:1px solid #35547a; vertical-align:middle; margin-left:4px }
 .foot-pill.L { background:#2b1f49; color:#d8b8ff; border-color:#6848a8 }
 .foot-pill.B { background:#113a35; color:var(--mint); border-color:#2c7d70 }
-.foot-tag { display:inline-block; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:800; margin-left:4px }
-.foot-tag.good { background:#103a35; color:var(--mint) }
-.foot-tag.weak { background:#3c1d27; color:#ff9aac }
 .fk-choice { display:flex; align-items:center; gap:9px; font-size:13px; color:var(--mint); font-weight:750 }
 .fk-choice select { flex:1; min-width:0; max-width:100%; min-height:42px; padding:5px 8px; font:inherit; color:var(--text); background:#0e2034; border:1px solid #3b6774; border-radius:8px }
 .start-screen { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; max-width:860px; margin:clamp(16px,6vh,60px) auto 24px }
@@ -951,9 +930,8 @@ dialog[data-sheet=seasonPicker] { width:min(670px,96vw) }
   .choice .row { gap:4px }
   .choice i { width:18px; height:18px; font-size:11px }
   .choice strong { font-size:13px; line-height:1.2 }
-  .choice p,.choice small { font-size:10.5px; line-height:1.2 }
+  .choice p { font-size:11.5px; line-height:1.3; padding-left:22px }
   .badge { font-size:10px; padding:2px 5px }
-  .foot-tag { font-size:10px; padding:1px 5px }
 }
 .kit-chip { display:inline-block; width:12px; height:12px; border-radius:3px; background:linear-gradient(135deg,var(--k1) 55%,var(--k2) 55%); border:1px solid #ffffff55; flex:none; vertical-align:middle }
 
@@ -1033,7 +1011,7 @@ const roles=['FW','WG','MF','DF','GK'], roleNames=['공격수','윙어','미드�
 const stages=['32강','16강','8강','준결승','결승'];
 const lanes=['위쪽','중앙','아래쪽'], directions=['왼쪽','가운데','오른쪽'];
 const GRADES=['F','D','C','B','A','S','SS','SSS','LEGEND','GOAT'];
-const BALANCE_REV=13,GH_COST=300;
+const BALANCE_REV=14,GH_COST=300;
 const GRADE_CAP=[72,78,83,88,93,97,99,108,114,120];
 const EXAM_GATE=[3,4,5,6,7,8,9,10,12];
 const INHERIT_COST=40;
@@ -2972,7 +2950,7 @@ function oppositionPlan(g,opp){
  const star=Object.values(g.season.pstats).filter(p=>p.cid===g.season.me&&p.g>=3&&active.has(p.uid))
   .sort((a,b)=>b.g-a.g||b.a-a.a)[0];
  const block=['bus','cholo','backthree','scarf','zonal','lyon','bigmatch','clutch'].includes(coachDef(opp.coach).cond);
- return {guard:block?'shot':'pass',mark:star?.uid||'',lastFinisher:'',lastAttack:'',lastDefence:'',counter:'',subs:[]};
+ return {guard:g.balanceRev>=14?'':block?'shot':'pass',mark:star?.uid||'',lastFinisher:'',lastAttack:'',lastDefence:'',counter:'',subs:[]};
 }
 function kickoff(g){
  coverSuspensions(g);
@@ -3081,10 +3059,11 @@ function startMove(g,reason='',flow=null){
  if(!m.buffs)m.buffs=[];
  matchCards(m);
  const item=pk?{attack:pk.kicks[0].length===pk.kicks[1].length,min:90+m.extra}:m.seq[m.at];
- const restart=reason&&(m.last?.anim.nonGoalWin||m.last?.anim.boxFoulConceded||m.last?.anim.foulConceded)?m.last.anim.restart||m.last.anim.route:'';
- const attack=restart==='tactical_foul'||restart==='opp_box_foul'?false:!!reason||item.attack;
+ const follow=g.balanceRev>=14&&reason&&m.last?.anim.followUp;
+ const restart=follow==='corner'?'draw_corner':reason&&(m.last?.anim.nonGoalWin||m.last?.anim.boxFoulConceded||m.last?.anim.foulConceded)?m.last.anim.restart||m.last.anim.route:'';
+ const attack=follow?prev.attack:restart==='tactical_foul'||restart==='opp_box_foul'?false:!!reason||item.attack;
  drain(g,item.min);
- const lane=reason==='세컨드볼'?1:g.balanceRev>=12&&['draw_foul','tactical_foul'].includes(restart)?prev.lane:rnd(g,3),otherLane=lane===1?rnd(g,2)*2:1;
+ const lane=follow==='corner'?m.last.anim.target:follow||reason==='세컨드볼'?1:g.balanceRev>=12&&['draw_foul','tactical_foul'].includes(restart)?prev.lane:rnd(g,3),otherLane=lane===1?rnd(g,2)*2:1;
  let carrier=pk?(g.balanceRev>=11?shootoutKickers(g,+!attack)[0]:pk.kicks[attack?0:1].length%4):reason==='세컨드볼'?1:lane===1?0:rnd(g,10)<5?1:0;
  let receiver=pk?0:1-carrier;
  const gap=rnd(g,10)<8?(rnd(g,2)?lane:otherLane):3-lane-otherLane;
@@ -3107,6 +3086,9 @@ function startMove(g,reason='',flow=null){
  if(restart){
   m.scene.restart=restart;
   if(restart==='tempo_reset')m.scene.pivot=m.last.who;
+ }else if(follow){
+  m.scene.restart=follow;
+  if(follow==='spill')m.scene.pivot=prev.receiver===m.last.anim.shooter?prev.carrier:prev.receiver;
  }
  if(pk){
   m.scene.hint=rnd(g,3);
@@ -3125,12 +3107,22 @@ function startMove(g,reason='',flow=null){
  m.last=null;g.phase='match';
 }
 function sceneHash(g,s){
- const m=g.m,str=`${g.seed}|${g.round}|${m.at}|${m.chain}|${s.minute}|${s.lane}|${s.gap}|${s.attack?1:0}|${m.score[0]}:${m.score[1]}|${m.reason}`;
+ const m=g.m,str=`${g.seed}|${g.round}|${m.at}|${m.chain}|${s.minute}|${s.lane}|${s.originalGap??s.gap}|${s.attack?1:0}|${m.score[0]}:${m.score[1]}|${m.reason}`;
  let h=2166136261>>>0;
  for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619)>>>0;
  return h>>>0;
 }
 const AERIAL_SITS=new Set(['cross_header','corner_kick','free_cross','long_diagonal']);
+const BUILDUPS={
+ channel:{event:'switch_wing',title:'반대편으로 길게 전환',read:'수비가 한쪽에 쏠려 반대편이 비었습니다.'},
+ overlap:{event:'outside_run',title:'측면에서 2대1',read:'공을 내준 선수가 수비 바깥으로 돌아뜁니다.',pass:true},
+ byline:{event:'slip_inside',title:'골라인까지 돌파',read:'수비가 공을 따라갑니다. 뒤에서 동료가 뛰어듭니다.',pass:true},
+ halfspace:{event:'wall_run',title:'원투 패스로 압박 탈출',read:'패스를 돌려받은 선수가 박스 모서리에서 골문을 봅니다.'},
+ pivot:{event:'check_short',title:'공격수가 내려와 공을 받습니다',read:'수비가 따라 나오자 동료가 그 뒤로 파고듭니다.',pass:true},
+ edge_box:{event:'short_header',title:'짧게 걷어낸 공',read:'헤딩으로 걷어낸 공이 박스 바로 밖에 떨어집니다.'},
+ cutback_zone:{event:'pullback',title:'골문 앞에서 뒤로 내준 공',read:'수비가 골문으로 몰린 사이 뒤늦게 뛴 선수가 공을 받습니다.'},
+ high_press:{event:'weak_backpass',title:'짧은 백패스',read:'키퍼에게 가던 공을 공격수가 가로챘습니다.',pass:true}
+};
 // The only open-play scenes drawn beyond the 16.5m line. A foul anywhere else is drawn inside the box, so it is a penalty.
 const OUT_BOX=new Set(['edge_box','halfspace','free_direct']);
 const angleFoot=lane=>lane===0?'R':lane===2?'L':null;
@@ -3171,7 +3163,8 @@ function arrange(g){
  let sit='';
  if(s.inMatchPk)sit='penalty';
  else if(s.flow?.situation)sit=s.flow.situation;
- else if(s.restart==='tempo_reset')sit='edge_box';
+ else if(s.restart==='tempo_reset'||s.restart==='clearance')sit='edge_box';
+ else if(s.restart==='spill')sit='loose';
  else if(isDirectFk)sit='free_direct';
  else if(isCorner)sit='corner_kick';
  else if(isFreeCross)sit='free_cross';
@@ -3264,6 +3257,10 @@ function arrange(g){
    if(s.receiver===s.carrier)s.receiver=oppAtkPool.find(i=>i!==s.carrier)??1;
   }
  }
+ if(s.restart==='spill'){
+  if(s.receiver===s.pivot)s.receiver=s.carrier;
+  s.from=s.carrier=s.pivot;
+ }
  s.situation=sit;
  const deadballRestart=['draw_pk','draw_foul','draw_corner','tactical_foul','opp_box_foul'].includes(s.restart);
  if(!rv9&&s.wonBy==null)s.event=deadballRestart?'':s.inMatchPk?'box_foul':isDirectFk?'foul':isFreeCross?'wide_foul':
@@ -3273,6 +3270,20 @@ function arrange(g){
  s.ballHeight=isCross?'aerial':'ground';
  s.hasOutlet=s.attack&&!s.inMatchPk&&(isDirectFk||isCross||(wide||sit==='edge_box'||sit==='halfspace'||sit==='overlap')&&s.outlet!==3&&sit!==counter&&sit!=='loose');
  s.passThreat=!s.attack&&!s.inMatchPk&&!isDirectFk&&!isCross&&!isDuel(g,s)&&(s.gap===s.otherLane||sit==='overlap'||sit==='cutback_zone');
+ if(g.balanceRev>=14){
+  const buildup=BUILDUPS[sit];
+  if(s.restart==='spill'||s.restart==='clearance'){
+   s.event=s.restart;
+   s.passThreat=false;
+   s.originalGap??=s.gap;
+   s.gap=s.lane;
+  }else if(buildup&&!transition&&!m.reason&&!s.flow?.situation&&(h>>>16)%3!==0&&!m.history.some(e=>e.event===buildup.event)){
+   s.event=buildup.event;
+   s.originalGap??=s.gap;
+   s.gap=buildup.pass?s.otherLane:s.lane;
+   s.passThreat=!s.attack&&!!buildup.pass;
+  }
+ }
  excludeDismissed(g);
  // Contextual live football moment tag (scoreline, fatigue, foot angle, physical edge, pitch)
  const carU=s.attack?ourUnit(g,s.carrier):oppUnit(g,s.carrier);
@@ -3290,6 +3301,10 @@ function arrange(g){
 function reading(s){
  const our=s.attack,side=s.lane===0?'왼쪽':'오른쪽',v=s.variant||0;
  if(s.inMatchPk)return ['페널티킥 · 11m',`${our?'키퍼 시선':'키커의 시선'} · ${directions[s.hint]}`];
+ if(s.event==='spill')return ['키퍼가 놓친 공',our?'키퍼가 자세를 잡기 전입니다.':'상대가 바로 다시 찹니다.'];
+ if(s.event==='clearance')return ['박스 밖으로 흐른 공','수비가 걷어낸 공을 상대가 잡았습니다.'];
+ const buildup=BUILDUPS[s.situation];
+ if(buildup&&s.event===buildup.event)return [buildup.title,buildup.read];
  const momentNote={
   late_drama:'후반 막판 승부처 · 집중력 최고조',
   target_tower:'장신 타깃맨 제공권 우위',
@@ -3323,8 +3338,8 @@ function reading(s){
   our?'수비가 길을 막습니다. 반대편 동료도 보세요.':'공격수 앞에 수비가 있습니다. 패스 길과 슛 각도를 확인하세요.'];
  if(s.situation==='counter'||s.situation==='break')return [our?'키퍼와 일대일 찬스':'키퍼와 일대일 위기',
   (['late_drama','wet_pitch'].includes(s.moment)?momentNote:'')||(our?'수비는 뒤에서 추격 중 · 어떻게 마무리할까':'수비가 뒤에서 추격 중 · 어떻게 끊을까')];
- if(s.situation==='halfspace')return [side+' 하프스페이스 포켓',momentNote||(our?'14번 존 열림 · 감아차기·스루패스':'컷인 각도 봉쇄 · 침투 경계')];
- if(s.situation==='edge_box')return ['페널티 아크 정면',momentNote||(our?'중거리 슈팅 각 · 밀집 수비 틈':'슈팅 코스 블록 · 백스윙 압박')];
+ if(s.situation==='halfspace')return [side+' 박스 모서리',momentNote||(our?'안으로 접으면 슛 각도가 납니다.':'안으로 접는 순간을 조심하세요.')];
+ if(s.situation==='edge_box')return ['페널티 아크 정면',momentNote||(our?'수비가 박스 안에 모였습니다.':'중거리 슛을 노립니다.')];
  if(s.situation==='high_press')return [our?'전방 압박 볼 탈취!':'빌드업 압박 위기!',momentNote||(our?'상대 진영 급습 · 골문 앞 찬스':'즉시 라인 복구 · 볼 커트')];
  if(s.situation==='overlap')return [side+' 2대1 오버래핑',momentNote||(our?'수적 우위 · 풀백 활용 또는 컷인':'오버래핑 견제 · 컷백 경로 차단')];
  if(s.situation==='cutback_zone')return ['박스 안 밀집 혼전',momentNote||(our?'좁은 공간 · 원터치·발끝 마무리':'등 뒤 밀착 · 슈팅 각도 봉쇄')];
@@ -3480,12 +3495,52 @@ function playType(attack,o){
  if(attack)return o.passer!=null&&o.passer!==o.who?'pass':'shot';
  return ['press','slide','double_team','recovery_press','sweep'].includes(o.motion)?'press':'block';
 }
-function tacticalRead(g){
+function decisions(g,list){
+ const s=g.m.scene;
+ if(list.length<=3)return list;
+ const v=s.variant>>>0,duel=isDuel(g,s);
+ const pick=items=>items[(v>>>16)%items.length];
+ let first=list[0],second=list[1];
+ if(s.attack){
+  if(duel)first=pick(list.filter(o=>o.kind==='shot'||o.kind==='skill'));
+  const passes=list.filter(o=>o.kind==='pass'||o.kind==='link');
+  const simple=s.situation==='high_press'?'square':s.situation==='overlap'?'overlap_pass':'';
+  second=passes.find(o=>o.route===simple)||passes.find(o=>o.who!==first.who)||passes[0];
+ }else if(s.passThreat&&!duel){
+  second=list.find(o=>o.kind==='cover')||second;
+ }
+ const rest=list.filter(o=>o!==first&&o!==second);
+ if(s.attack&&s.hasOutlet&&g.starters[second.who].uid===g.m.plan?.mark){
+  const outlet=rest.find(o=>o.who===s.outlet&&!o.risk);
+  if(outlet)return [first,second,outlet];
+ }
+ const plans=[
+  rest.filter(o=>o.skill!=null),
+  rest.filter(o=>o.nonGoalWin&&!(first.route==='contain'&&o.route==='jockey_delay')),
+  rest.filter(o=>o.risk),
+  rest.filter(o=>!o.risk&&!o.nonGoalWin&&o.skill==null&&
+   (!s.attack||o.kind==='alt'||o.kind==='link'||duel||o.route==='one_two'||o.who===s.outlet))
+ ].filter(group=>group.length);
+ return [first,second,pick(plans[(v>>>8)%plans.length])];
+}
+function tacticalRead(g,plays){
  const m=g.m,s=m.scene,plan=m.plan;
  if(!plan||s.pk||s.inMatchPk||s.setpiece||isDuel(g,s))return null;
  const mark=g.starters.findIndex((p,i)=>p.uid===plan.mark&&!m.cards.r[0].includes(i));
  if(!s.attack&&s.minute>=75&&m.score[0]>m.score[1])return {guard:'surge',mark:-1,
-  label:'상대가 수비수까지 올립니다. 골문 앞에서 밀리지만 압박으로 끊으면 역습할 공간이 큽니다.'};
+  label:'상대 수비수까지 올라왔습니다. 공을 뺏으면 뒤가 빕니다.'};
+ if(g.balanceRev>=14){
+  if(s.situation==='loose'||s.ballHeight==='aerial')return null;
+  const moves=(plays||decisions(g,matchOptions(g))).filter(o=>!o.nonGoalWin&&!o.risk);
+  const watched=s.attack&&mark>=0&&moves.find(o=>o.who===mark);
+  const target=watched||moves.find(o=>o.route===(s.attack?plan.guard:plan.counter));
+  if(!target)return null;
+  const escape=moves.find(o=>s.attack?o.who!==target.who:playType(false,o)!==playType(false,target));
+  const label=watched?`상대가 ${playerDef(g.starters[mark]).name}의 슛을 경계합니다.`:
+   s.attack?`수비가 앞서 두 번 쓴 ${playType(true,target)==='pass'?'패스 길을 지킵니다.':'슛 코스를 막습니다.'}`:
+   playType(false,target)==='press'?'상대가 압박을 피해 바로 공을 내줍니다.':'수비가 물러서자 상대가 슛을 노립니다.';
+  return {target,escape,label};
+ }
  if(!s.attack)return plan.counter?{guard:plan.counter,mark:-1,
   label:plan.counter==='press'?'상대가 압박을 원터치로 피합니다. 길목을 먼저 지키세요.':'상대가 슛을 준비합니다. 기다리기보다 거리를 좁히세요.'}:null;
  if(mark>=0&&[s.carrier,s.receiver,s.outlet].includes(mark)){
@@ -3498,6 +3553,18 @@ function learnPlay(g,o,goal){
  if(!p||s.pk||s.inMatchPk||s.setpiece||o.nonGoalWin)return;
  const uid=g.starters[o.who].uid,type=playType(s.attack,o);
  if(o.joker)p.subs.splice(p.subs.indexOf(uid),1);
+ if(g.balanceRev>=14){
+  if(isDuel(g,s)||s.situation==='loose'||s.ballHeight==='aerial')return;
+  if(s.attack){
+   p.guard=o.route===p.lastAttack?o.route:'';
+   p.mark=uid===p.lastFinisher?uid:'';
+   p.lastAttack=o.route;p.lastFinisher=uid;
+  }else{
+   p.counter=o.route===p.lastDefence?o.route:'';
+   p.lastDefence=o.route;
+  }
+  return;
+ }
  if(s.attack){
   if(!isDuel(g,s)&&type===p.lastAttack)p.guard=type;
   if(goal||uid===p.lastFinisher)p.mark=uid;
@@ -3511,21 +3578,23 @@ function options(g){
  const list=matchOptions(g),m=g.m;
  if(!list.length||m.pk)return list;
  const full=extraRoom(m)<=0;
- const read=tacticalRead(g);
+ const focused=g.balanceRev>=14;
+ const read=tacticalRead(g,focused&&m.plan?decisions(g,list):null);
  for(const option of list){
   if(m.plan&&!m.scene.inMatchPk&&!option.nonGoalWin){
    const type=playType(m.scene.attack,option);
    const surge=read?.guard==='surge';
-   const covered=read&&(read.guard==='mark'?option.who===read.mark:read.guard===type);
+   const covered=read&&(focused?read.target===option:read.guard==='mark'?option.who===read.mark:read.guard===type);
+   const open=read&&!surge&&(focused?read.escape===option:!covered);
    const joker=!m.scene.setpiece&&m.plan.subs.includes(g.starters[option.who].uid);
-   const edge=(surge?(type==='block'?-12:-6):read?(covered?-18:8):0)+(joker?12:0);
+   const edge=(surge?(type==='block'?-12:-6):covered?-18:open?8:0)+(joker?12:0);
    if(surge&&type==='press'&&option.counter)option.counter=Math.min(100,option.counter+25);
    const base=option.risk?option.chance:m.scene.attack?35+(option.chance-38)*.72:43+(option.chance-48)*.66;
    option.chance=cap(base+edge,option.risk?12:8,option.risk?44:95);
    option.outlook=option.risk?'도박수':outlook(option.chance);
    option.joker=joker;
-   if(read||joker){
-    option.readHint=[surge?(type==='press'?'차단하면 역습 기회':'문전 수적 열세'):read?(covered?'상대가 대비 중':'빈틈 공략'):'',joker?'교체 효과':''].filter(Boolean).join(' · ');
+   if(surge||covered||open||joker){
+    option.readHint=[surge?(type==='press'?'차단하면 역습 기회':'문전 수적 열세'):covered?(focused?'집중 견제':'상대가 대비 중'):open?'빈틈 공략':'',joker?'교체 효과':''].filter(Boolean).join(' · ');
     option.readEdge=edge;
    }
   }
@@ -3632,7 +3701,7 @@ function matchOptions(g){
   const power=rv9?car.b.heavy||car.d.archetype==='target'||(!car.b.agile&&car.s.str>car.s.dri):style.power;
   const canHead=!style.finesse&&receiverStyle.aerial;
   if(five){
-   const c=s.carrier,f=s.receiver,back=s.outlet??f,sit=s.situation==='counter'?'break':s.situation;
+   const c=s.carrier,f=s.receiver,back=s.restart==='spill'?f:s.outlet??f,sit=s.situation==='counter'?'break':s.situation;
    const hasThird=Boolean(s.hasOutlet&&s.outlet!=null&&back!==c&&back!==f);
    const fNm=U(f).d.name,bNm=U(back).d.name;
    const choice=(kind,label,detail,route,motion,who,line,bonus=0,skill=null,extraCfg={})=>{
@@ -4061,10 +4130,8 @@ function matchOptions(g){
     }
    }
    if(g.balanceRev>=9){
-    // Offer every sensible pass the situation allows (up to three), not a single pre-picked one.
-    // With numbers up, the plain ball to the free man must always be among them.
-    const plain=sit==='high_press'&&pool[1].find(spec=>spec[2]==='square');
-    if(plain&&!o.some(op=>op.route==='square'))emit('pass',plain,s.otherLane);
+    const plain=sit==='high_press'?'square':g.balanceRev>=14&&sit==='overlap'?'overlap_pass':'';
+    if(plain&&!o.some(op=>op.route===plain))emit('pass',pool[1].find(spec=>spec[2]===plain),s.otherLane);
     for(let n=o.filter(op=>op.kind==='pass').length;n<3;n++){
      const extra=choose(1);
      if(!extra||o.some(op=>op.route===extra[2]))break;
@@ -4561,6 +4628,9 @@ function commentary(g,a){
  const subject=(line,id)=>josa(playerDef(line[id]).name,'이/가');
  const shooter=subject(attack,a.shooter),keeper=subject(defense,4),defender=subject(defense,a.defender??3);
  const route=a.route,variant=(s.variant??sceneHash(g,s))&1;
+ if(a.followUp==='spill')return [`${keeper} 막았지만 공이 바로 앞에 떨어집니다!`,'먼저 달려든 공격수에게 한 번 더 기회가 났습니다.'];
+ if(a.followUp==='corner')return [`${keeper} 손끝으로 골문 옆으로 쳐냅니다!`,'골라인을 넘었습니다. 코너킥으로 이어집니다.'];
+ if(a.followUp==='clearance')return [`${defender} 걷어냈는데 짧습니다!`,'박스 밖에 기다리던 상대에게 떨어집니다. 수비가 빨리 나와야 해요.'];
  if(s.pk&&g.balanceRev>=11){
   const course=`${directions[a.target]} ${a.height>=50?'위':'아래'}`;
   const call=a.save?`${keeper} 막아냅니다!`:a.post?'골대를 맞힙니다!':a.sky?'크로스바를 넘깁니다!':a.wide?'골문을 벗어납니다!':'골망을 흔듭니다!';
@@ -5106,6 +5176,17 @@ function resolve(g,b,idx){
    anim.keeper=anim.target=shotTarget(s,anim);
   }
  }
+ if(g.balanceRev>=14&&!penalty&&!next&&!m.chain&&!anim.goal&&!op.nonGoalWin&&(!s.extra||extraRoom(m)>0)){
+  if(anim.save&&op.route!=='panenka'&&(s.variant>>>20)%3===0){
+   if(anim.target===1){
+    anim.followUp='spill';next=s.attack?'문전 재슛':'상대 재슛';
+   }else{
+    anim.followUp='corner';next=s.attack?'코너킥':'상대 코너킥';
+   }
+  }else if(!s.attack&&(anim.aerialClear||anim.wallBlock)&&(s.variant>>>20)%3===1){
+   anim.followUp='clearance';next='상대 중거리 슛';
+  }
+ }
  if(op.readHint)tags.push(op.readHint);
  learnPlay(g,op,anim.goal);
  if(next)find(b,'moments',next);
@@ -5119,6 +5200,7 @@ function resolve(g,b,idx){
  m.last={anim,title,body,analyst:lines[1],next,buffGranted,tag:op.label,play:op.play,tags,attack:s.attack,minute:s.minute,pk:s.pk,chain:m.chain,
   matchup:op.matchup,who:op.who,oppWho:op.oppWho,risk:!!op.risk};
  m.history.push({title,body,minute:s.minute,attack:s.attack,pk:s.pk,goal:anim.goal,tags,buffGranted});
+ if(g.balanceRev>=14&&s.event)m.history.at(-1).event=s.event;
  g.phase='comment';
  return true;
 }
@@ -5149,10 +5231,10 @@ function finish(g,b){
  else{g.phase=win?'champion':'out';if(win)b.wins++}
 }
 const directives=['balanced','counter','tempo'];
-const DEADBALL_NEXT=['페널티킥','직접 프리킥','프리킥','코너킥','상대 프리킥','상대 페널티킥'];
+const DEADBALL_NEXT=['페널티킥','직접 프리킥','프리킥','코너킥','상대 프리킥','상대 페널티킥','상대 코너킥'];
 function canDirect(g){
  const m=g.m;
- return g.phase==='comment'&&!m.pk&&!DEADBALL_NEXT.includes(m.last?.next)&&m.last?.next!=='재전개'&&!!(m.last.next||m.at+1<m.seq.length);
+ return g.phase==='comment'&&!m.pk&&!m.last.anim.followUp&&!DEADBALL_NEXT.includes(m.last?.next)&&m.last?.next!=='재전개'&&!!(m.last.next||m.at+1<m.seq.length);
 }
 function flowKind(l){
  if(!l)return 'def_stop';
@@ -5222,7 +5304,7 @@ function directPlay(g,mode){
 }
 function advance(g,b,mode){
  const m=g.m;
- const flow=mode==='balanced'||DEADBALL_NEXT.includes(m.last?.next)?null:directPlay(g,mode);
+ const flow=mode==='balanced'||m.last.anim.followUp||DEADBALL_NEXT.includes(m.last?.next)?null:directPlay(g,mode);
  if(m.buffs&&m.buffs.length){
   m.buffs=m.buffs.filter(bf=>{
    if(bf.fresh){bf.fresh=false;return true;}
@@ -6491,7 +6573,7 @@ return {version:'rv10',League,ARCH_PROFILE,examCost,roles,roleNames,stages,lanes
  BANDS,CATALOG,COACHES,CLUBS,rules,tactics,skills,odds,EXAM_COST,EXAM_TICKET,MARKET_REFRESH_COST,MARKET_MAX_REFRESH,
  playerDef,coachDef,gradeName,maxGradeOf,maxCoachGrade,statsOf,card,coachCard,matchup,matchupInfo,lineupMatchups,opponentOf,sceneView,marketOf,sellValue,fodderCandidates,inheritCandidates,limitLegacyTime,EXTRA_MINUTES,
  BALANCE_REV,ROSTER_REV,EXTRA_SCENES,GH_COST,transferWindow,signingOdds,marketPrice,restoreOffers,upgradeOffers,swapRole,lobRoute,shotTarget,record,newRun,link,preview,draw,examPreview,options,charges,pkRate,penaltyInput,shootoutKickers,keeperMemory,ending,canDirect,flowOptions,DEADBALL_NEXT,directives,pkDone,relabel,act,migrateV1,addRosters,legacyEngine,scoutCeiling,isDuel,freeKickTakers,kickingFoot,oppositionPlan,tacticalRead,
- activeSlots,excludeDismissed};
+ activeSlots,excludeDismissed,decisions};
 })();
 
 /* Portable ExtraTime FC backups. v2 codes replay the action trail; v1 codes and files replay
@@ -7148,6 +7230,9 @@ function hydrateLegacySnap(x){
  }
  if((g.balanceRev??0)<10)engine.restoreOffers(g);
  if((g.balanceRev??0)<11&&g.m?.pk)g.m.pk.rounds=3;
+ if(g.balanceRev<14&&g.m?.plan){
+  Object.assign(g.m.plan,{guard:'',counter:'',lastAttack:'',lastDefence:'',mark:'',lastFinisher:''});
+ }
  g.rv=10;
  g.balanceRev=engine.BALANCE_REV;
  g.rosterRev=engine.ROSTER_REV;
@@ -8698,6 +8783,12 @@ const pitch = (() => {
       panenka&&a.goal?ramp(diff,-.17,.16):reacting?fly:0;
     const claimBias=gkClaim?mix(bias,(receiver.x-cx)*.44,run):bias;
     setKeeper(keeper,cx,claimBias,shuffle,side,keeperFly,after,!!a?.save,low,high,charge,size,claimJump,rushOut,pk);
+    if(s.event==='spill'){
+      const recovering=1-ramp(u,0,kick);
+      keeper.load+=recovering;
+      keeper.y+=26*size*recovering;
+      keeper.angle-=.45*recovering;
+    }
     if(roundGk&&!a.save){
       const lunge=ramp(run,.15,.78);
       keeper.x-=lunge*(duel?150:162/k);keeper.y+=lunge*54;keeper.angle-=lunge*.92;
@@ -8853,7 +8944,9 @@ const pitch = (() => {
       impactX=strikeX;impactY=strikeY;impactPhase=part(diff,0,.16);
       if(after>0){
         if(a.save){
-          if(side){x+=side*92*after;y+=93*after*after-35*after;}
+          if(a.followUp==='corner'){x+=side*210*after;y-=68*after;}
+          else if(a.followUp==='spill'){x+=54*after;y+=152*after*after;z*=1-after;}
+          else if(side){x+=side*92*after;y+=93*after*after-35*after;}
           else{x=keeper.ballX;y=keeper.ballY;}
           impactX=catchPoint.ballX;impactY=catchPoint.ballY;impactPhase=part(after,0,.35);
         }else if(a.post){
@@ -9278,6 +9371,74 @@ const fm2d = (function liveViewer() {
       danger=inside?'박스 안 반칙 · 페널티킥!':event==='wide_foul'?'측면 프리킥 · 크로스 기회!':'박스 밖 반칙 · 직접 프리킥!';
       cue(0,'drive',dots[taker].name+' · 수비 사이로 돌파합니다');
       cue(1,event,'휘슬! '+dots[back].name+' 경고 · '+danger);
+    }else if(event==='spill'||event==='clearance'){
+      const loose=event==='spill',contact=loose?keeper:back;
+      route=[contact,taker];
+      set(contact,4,loose?836:784,226);set(contact,5,loose?841:760,230);
+      set(taker,4,loose?732:642,270);set(taker,5,loose?793:704,249);
+      danger=loose?'문전에서 다시 슛 기회!':'박스 앞에서 다시 공격합니다!';
+      cue(0,loose?'drive':'launch',dots[taker].name+' · '+(loose?'키퍼가 놓친 공에 달려듭니다!':'걷어낸 공을 잡았습니다!'));
+    }else if(event==='switch_wing'){
+      route=[runnerId,taker];
+      set(runnerId,4,558,388);set(runnerId,5,608,364);
+      set(taker,4,632,100);set(taker,5,762,88);
+      set(back,4,682,256);set(back,5,769,161);
+      cue(0,'launch',dots[runnerId].name+' · 비어 있는 반대편으로 길게 넘깁니다!');
+      danger='반대쪽 측면이 열렸습니다!';
+    }else if(event==='outside_run'){
+      route=[runnerId,taker];
+      set(runnerId,4,654,163);set(runnerId,5,800,75);
+      set(taker,4,718,144);set(taker,5,756,168);
+      set(back,4,764,186);set(back,5,804,148);
+      cue(0,'drive',dots[runnerId].name+' · 공을 내주고 바깥으로 돌아뜁니다!');
+      danger='수비 한 명을 두고 측면에서 2대1!';
+    }else if(event==='slip_inside'){
+      route=[runnerId,taker];
+      set(runnerId,4,689,201);set(runnerId,5,761,236);
+      set(back,4,748,158);set(back,5,805,165);
+      set(taker,4,693,90);set(taker,5,832,112);
+      cue(0,'drive',dots[runnerId].name+' · 수비 옆으로 깊숙이 찔러줍니다!');
+      danger='골라인 앞까지 파고듭니다!';
+    }else if(event==='wall_run'){
+      route=[taker,runnerId,taker];
+      set(taker,3,538,116);set(taker,4,610,143);set(taker,5,714,173);
+      set(runnerId,3,619,230);set(runnerId,4,654,237);set(runnerId,5,726,251);
+      set(back,3,633,174);set(back,4,652,198);set(back,5,682,202);
+      cue(0,'drive',dots[taker].name+' · 짧게 내주고 수비 옆으로 빠집니다.');
+      cue(1,'drive',dots[runnerId].name+' · 한 번에 돌려줍니다!');
+      danger='원투 패스로 압박을 풀었습니다!';
+    }else if(event==='check_short'){
+      route=[link,taker];
+      set(link,4,554,281);set(link,5,618,261);
+      set(taker,4,779,224);set(taker,5,741,246);
+      set(back,4,812,215);set(back,5,776,226);
+      set(runnerId,4,662,139);set(runnerId,5,793,169);
+      cue(0,'drive',dots[taker].name+' · 수비를 등지고 내려와 공을 받습니다.');
+      danger='따라 나온 수비 뒤로 동료가 뜁니다!';
+    }else if(event==='short_header'){
+      route=[runnerId,back,taker];
+      set(runnerId,3,660,82);set(runnerId,4,716,95);
+      set(back,4,801,216);set(back,5,775,219);
+      set(taker,4,639,303);set(taker,5,705,261);
+      cue(0,'launch',dots[runnerId].name+' · 골문 앞으로 올립니다!');
+      cue(1,'launch',dots[back].name+' · 머리로 걷어냈는데 짧습니다!');
+      danger='박스 앞에 떨어진 공!';
+    }else if(event==='pullback'){
+      route=[runnerId,taker];
+      set(runnerId,4,818,103);set(runnerId,5,841,129);
+      set(taker,4,677,271);set(taker,5,766,240);
+      set(back,4,772,182);set(back,5,823,188);
+      cue(0,'drive',dots[runnerId].name+' · 골라인 앞에서 뒤로 내줍니다!');
+      danger='뒤에서 뛰어든 선수가 받습니다!';
+    }else if(event==='weak_backpass'){
+      route=[back,taker];
+      set(back,4,660,131);set(back,5,704,158);
+      set(keeper,4,836,241);set(keeper,5,814,229);
+      set(taker,4,723,290);set(taker,5,757,189);
+      set(runnerId,5,775,301);
+      cue(0,'intercept','키퍼에게 보낸 패스가 짧습니다. '+dots[taker].name+' 가로챕니다!');
+      cues[0].target=keeper;
+      danger='백패스를 끊고 바로 슛 기회!';
     }else if(corner||event==='rebound'){
       const contact=event==='deflection'?back:keeper;
       route=chain?[contact,taker]:[index(3),link,contact,corner?contact:taker];
@@ -10670,7 +10831,7 @@ const SFX = (() => {
     return `<section class="brief panel">${btn('backHome', '← 선수단으로 돌아가기', 'secondary back-squad')}<div class="row">${art('away', 39, opp.id)}
       <div><h2>${copy(opp.name)}</h2><p>${copy(opp.styleKo)} · ${copy(opp.descKo)}</p></div></div>
       ${signed.length?`<p class="gold">영입 선수 · ${signed.map(p=>`${nameOf(p)} (${FC.GRADES[p.grade]})`).join(' / ')}</p>`:''}
-      ${plan?`<p class="opposition-read"><b>상대 분석</b>${plan.mark?`${copy(FC.playerDef(plan.mark).name)} 집중 견제`:plan.guard==='shot'?'중앙을 좁혀 슈팅 차단':'패스 길을 먼저 봉쇄'} · 같은 패턴을 반복하면 상대가 따라옵니다.<br>후반 교체 선수는 첫 슛이나 수비에서 유리합니다.</p>`:''}
+      ${plan?`<p class="opposition-read"><b>상대 분석</b>${plan.mark?`${copy(FC.playerDef(plan.mark).name)} 선수를 먼저 견제합니다.`:'같은 플레이를 두 번 연속 쓰면 상대가 눈치챕니다.'}<br>후반 교체 선수는 첫 슛이나 수비에서 유리합니다.</p>`:''}
       <div class="row">${portrait(opp.coach, true)}<span><small>상대 코치</small><h3>${copy(coachDef.name)} ${grade(opp.coach.grade)}</h3></span></div>
       ${btn('kick', '킥오프 ' + art('arrow', 20), 'cta kickoff')}</section>${board(false)}`;
   }
@@ -10795,56 +10956,43 @@ const SFX = (() => {
     ctx.fillStyle='#071a2b';ctx.fillRect(x-7,0,14,38);
     ctx.fillStyle='white';ctx.fillRect(x-4,2,8,34);
   }
-  let choiceCat = '', choiceScene = null;
+  const actionNames={
+    low_driven:'낮게 깔아차기',finesse_far:'먼 쪽으로 감아차기',cutin_curl:'안으로 접어 감아차기',
+    near_blast:'가까운 쪽으로 강슛',near:'가까운 쪽으로 슛',fake_shot:'슛하는 척하고 돌파',toe_poke:'발끝으로 밀어 넣기',
+    one_two:'주고받고 바로 슛',dummy_pass:'수비를 속여 침투 패스',lob_through:'수비 뒤로 띄워주기',
+    overlap_pass:'바깥으로 뛰는 동료에게 패스',cutback:'뒤로 빼주기',low_cross:'낮게 크로스',layoff_shot:'짧게 내주고 슛',
+    half_volley:'튀어 오르는 공에 슛',chest_volley:'가슴으로 받아 발리슛',near_flick:'앞에서 머리로 돌려놓기',
+    aerial_block:'헤딩으로 걷어내기',box_out:'몸싸움으로 밀어내기',block_shot:'몸으로 슛 막기',
+    shoulder_charge:'어깨로 밀어내기',cutback_cover:'뒤로 내주는 패스 막기',through_cover:'침투 패스 막기',
+    wall_jump:'수비벽 점프',gk_position:'키퍼에게 맡기기',sweep:'키퍼가 나와서 차단'
+  };
   function choices() {
     if(g.m.scene.pk||g.m.scene.inMatchPk)return penaltyPanel(g.m.scene);
-    const m = g.m, s = m.scene, actor = s.attack ? s.carrier : s.pk || s.inMatchPk ? 4 : s.defender ?? 3;
+    const m = g.m, s = m.scene, actor = s.attack ? s.carrier : s.defender ?? 3;
     const who = g.starters[actor], all = FC.options(g);
-    const [context, read] = s.pk ? [`${s.attack ? '키퍼 시선' : '키커 디딤발'} · ${directions[s.hint]}`, '좌우는 화면 기준'] : FC.reading(s);
-    const catOf = o => o.risk ? 'gambit' : o.kind === 'tactic' ? 'tactic' : !s.attack ? 'defend' :
-      (o.kind === 'pass' || o.kind === 'link' || (o.kind !== 'shot' && o.passer != null && o.passer !== o.who)) ? 'pass' : 'shot';
-    const defs = s.attack
-      ? [['shot', '⚽ 슛'], ['pass', '🎯 패스'], ['tactic', '🧭 전술'], ['gambit', '🔥 도박수']]
-      : [['defend', '🛡️ 수비'], ['tactic', '🧭 전술'], ['gambit', '🔥 도박수']];
-    const groups = defs.map(([id, label]) => ({
-      id, label, items: all.map((o, idx) => ({ o, idx })).filter(({ o }) => catOf(o) === id)
-    })).filter(gr => gr.items.length);
-    if (choiceScene !== s || !groups.some(gr => gr.id === choiceCat)) {
-      choiceScene = s;
-      choiceCat = groups[0]?.id || '';
-    }
-    const active = groups.find(gr => gr.id === choiceCat)?.items || [];
-    const tabs = groups.length > 1 ? `<div class="choice-tabs" role="tablist" aria-label="전술 분류">${groups.map(gr =>
-      btn('choiceCat', `${gr.label}<span>${gr.items.length}</span>`,
-        `choice-tab${gr.id === 'gambit' ? ' gambit' : ''}${gr.id === choiceCat ? ' on' : ''}`,
-        gr.id, false, `${pressed(gr.id === choiceCat)} role="tab"`)).join('')}</div>` : '';
-    const strategy=FC.tacticalRead(g);
+    const [context,read]=FC.reading(s),active=FC.decisions(g,all);
+    const strategy=FC.tacticalRead(g,active);
     const fk=s.situation!=='free_direct'?'':s.attack?`<label class="fk-choice">키커 변경<select id="fkKicker" aria-label="프리킥 키커">${FC.freeKickTakers(g).map(({i,foot},index)=>{
       const p=g.starters[i];
       return `<option value="${i}" ${i===s.carrier?'selected':''}>${index===0?'추천 · ':''}${nameOf(p)} · ${FC.FOOT_LABEL[foot]}</option>`;
     }).join('')}</select></label>`:`<p class="readplay defending">상대 키커 · ${nameOf(opp.starters[s.carrier])} · ${FC.FOOT_LABEL[FC.kickingFoot(opp.starters[s.carrier],s.lane)]}</p>`;
     return `<div class="row turn">${portrait(who)}<div><small class="${s.attack ? 'mint' : 'bad'}">
-      ${s.pk ? '승부차기' : s.inMatchPk ? s.attack ? '페널티킥 획득' : '페널티킥 수비' : s.attack ? '공격 찬스' : '수비 위기'}　${copy(m.reason)}</small>
+      ${s.attack ? '공격 찬스' : '수비 위기'}　${copy(m.reason)}</small>
       <h2>${context}</h2><p>${role(who.slotRole)} ${nameOf(who)} ${level(who.lv)}${footPill(player(who))}</p></div></div>
-      ${strategy?`<p class="opposition-read"><b>상대 움직임</b>${copy(strategy.label)}</p>`:`<p class="readplay ${s.attack?'':'defending'}">${copy(read)}</p>`}
+      ${strategy?`<p class="opposition-read">${copy(strategy.label)}</p>`:`<p class="readplay ${s.attack?'':'defending'}">${copy(read)}</p>`}
       ${fk}
-      ${tabs}
-      ${active.map(({ o, idx }, visIdx) => {
-        const legacy = !s.pk && !s.inMatchPk && s.attack ? ['직접 슛', '패스 슛'][idx] : '';
-        const title = copy(o.label);
-        const name = legacy && !title.includes(legacy) ? `${legacy} · ${title}` : title;
-        const tags = [o.rebound && '세컨드볼', o.retry && '재침투', !!o.counter && !o.risk && '역습 연계',
-          o.trait, o.support].filter(t => typeof t === 'string' && t).map(copy);
-        if (o.flaw) tags.push(`<span class="flaw-tag">약점 ${copy(o.flaw)}</span>`);
-        if (o.exploit) tags.push(`<span class="exploit-tag">상대 약점 ${copy(o.exploit)}</span>`);
-        const action = s.pk || s.inMatchPk ? idx === s.hint ? '<b class="gold">단서 포착</b>' : '' :
-          o.risk ? '<b class="badge risk">도박수</b>' : o.open&&!(o.readEdge<0) ? '<b class="badge adv">빈 공간</b>' : badge(o.matchup);
-        const rewardHint = o.risk && o.riskReward?.summary ? `<em class="reward-hint">성공 시 · ${copy(o.riskReward.summary)}</em>` : '';
-        return btn('play', `<div class="row"><i>${visIdx + 1}</i><strong>${title}</strong>${o.footTag?`<span class="foot-tag ${o.footDelta<0?'weak':'good'}">${copy(o.footTag)}</span>`:""}${action}</div>
-          ${o.detail||o.readHint ? `<p>${o.readHint?`<b class="counter-hint ${o.readEdge>0?'mint':'bad'}">${copy(o.readHint)}</b>`:''}${copy(o.detail||'')}</p>` : ''}
-          ${rewardHint}
-          ${tags.length?`<small>${tags.join(' · ')}</small>`:''}`,
-          `choice${o.risk ? ' gambit' : ''}`, idx, false, `aria-label="${name}"`);
+      ${active.map((o,i) => {
+        const title=copy(o.route==='square'&&s.situation==='high_press'?'옆으로 내주기':actionNames[o.route]||o.label);
+        const status=strategy?.target===o?'집중 견제':o.risk?'도박수':o.skill!=null?'전용 기술':o.joker?'교체 효과':
+          !strategy&&o.open?'빈 공간':'';
+        const tone=strategy?.target===o?'dis':o.risk?'risk':'adv';
+        const category=s.attack&&i<2?['직접 슛','패스 슛'][i]:'';
+        const detail=s.attack&&strategy?.target===o&&o.who!==s.carrier?`${player(g.starters[o.who]).name} 마무리`:
+          o.risk&&o.riskReward?.summary&&o.route!=='back_tackle'&&o.kind!=='dribble'?
+          '성공하면 '+o.riskReward.summary:o.detail;
+        const name=[category,title,status,copy(detail||'')].filter(Boolean).join(' · ');
+        return btn('play',`<div class="row"><i>${i+1}</i><strong>${title}</strong>${status?`<b class="badge ${tone}">${status}</b>`:''}</div>
+          ${detail?`<p>${copy(detail)}</p>`:''}`,`choice${o.risk?' gambit':''}`,all.indexOf(o),false,`aria-label="${name}"`);
       }).join('')}`;
   }
   function cardAlert(cd) {
@@ -10861,7 +11009,7 @@ const SFX = (() => {
     const win = !costly && (a0.nonGoalWin || l.attack === a0.goal);
     const replay=btn('replay','다시 보기','secondary');
     const deadball=FC.DEADBALL_NEXT.includes(l.next);
-    const nextLabel=l.next==='재전개'?'2선 재전개':deadball?`${copy(l.next)} ${l.next.startsWith('상대')?'수비':'차기'}`:FC.ending(g)?'경기 결과':l.pk?l.attack?'골키퍼 차례':'다음 키커':'승부차기';
+    const nextLabel=l.next==='재전개'?'2선 재전개':deadball?`${copy(l.next)} ${l.next.startsWith('상대')?'수비':'차기'}`:a0.followUp?l.attack?'다시 슛하기':'계속 수비하기':FC.ending(g)?'경기 결과':l.pk?l.attack?'골키퍼 차례':'다음 키커':'승부차기';
     const controls=FC.canDirect(g)?`<div class="row"><b>다음 장면</b>${replay}</div>
       <div class="flow-picks">
         ${FC.flowOptions(g).map(([title,sub,mode])=>btn('next',`${title}<small>${sub}</small>`,mode==='balanced'?'primary':'secondary',mode)).join('')}
@@ -11301,8 +11449,8 @@ const SFX = (() => {
       <p>선덜랜드 18라운드 미니리그 · 6라운드 12라운드 16라운드 뒤 리그컵 8강 4강 결승 · 리그 우승, 리그컵 우승, 유럽 대항전 우승을 모두 하면 트레블</p>
       <h3>작전판 · 도박수</h3><p>GK·DF·WG·MF·FW 한 명씩 · 남은 한 명은 자유 배치</p>
       <p>공중볼은 헤딩·펀칭 · 지상 돌파는 태클·압박</p>
-      <p>4번 <b>도박수</b> · 확률은 낮고 보상은 큼</p>
-      <p>1~4 선택 · 스페이스로 넘기기</p>`);
+      <p>상황에 따라 세 가지 행동이 나옵니다. <b>도박수</b>는 성공하기 어렵지만 보상이 큽니다.</p>
+      <p>1~3 선택 · 스페이스로 넘기기</p>`);
   }
   function restart(seed,pick=L.rawPick({diff:g.season?.diff})) {
     state.v=4;
@@ -11385,7 +11533,6 @@ const SFX = (() => {
       case 'lens': opts.still = !opts.still; save(); render(); return;
       case 'pkZone': penalty.zone=v;penalty.aim=null;SFX.click();render();return;
       case 'pkStyle': penalty.style=v;SFX.click();render();return;
-      case 'choiceCat': SFX.click(); choiceCat = value; render(); return;
       case 'pkLock': {
         const {zone,style}=penalty;
         if(style===3)return dispatch('play',6);
