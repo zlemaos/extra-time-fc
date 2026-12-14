@@ -1390,18 +1390,18 @@ const peakGrades=new Map();
 function rate(grade,uids){
  for(const uid of uids.trim().split(/\s+/))peakGrades.set(uid,grade);
 }
-rate(9,`messi cr7 pele maradona`);
-rate(8,`vanbasten gullit rijkaard zidane cruyff ronaldo9 distefano puskas beckenbauer maldini baresi
- yashin platini eusebio germuller garrincha best romario cafu rcarlos matthaus zico baggio
+rate(9,`messi cr7 pele maradona zidane beckenbauer yashin`);
+rate(8,`vanbasten gullit rijkaard cruyff ronaldo9 distefano puskas maldini baresi
+ platini eusebio germuller garrincha best romario cafu rcarlos matthaus zico baggio
  henry ronaldinho buffon neuer`);
 rate(7,`xavi iniesta kaka modric ramos casillas puyol suarez neymar robben lahm kroos pirlo nesta
- cannavaro zlatan busquets lewandowski kahn schmeichel totti delpiero shevchenko nedved mbappe haaland
+ cannavaro busquets lewandowski kahn schmeichel totti delpiero shevchenko nedved mbappe haaland
  charlton rummenigge figo rivaldo stoichkov weah alberto rivera law kopa matthews sivori socrates
  didi dalg batigol cantona chabum banks debruyne rodri vandijk salah benzema`);
 rate(6,`drogba lampard terry cech ashcole ferdinand vidic scholes giggs rooney vandersar vannistel
  bergkamp vanpersie gerrard aguero dsilva yayatoure bale marcelo xabialonso raul pique alves oblak
  ribery muller schweinsteiger seedorf zanetti etoo sneijder chiellini beckham sammer owen breitner
- neeskens keegan papin kane vinicius jude alisson yamal pedri sonny`);
+ neeskens keegan papin kane vinicius jude alisson yamal pedri sonny zlatan`);
 rate(5,`hazard fabregas ozil torres kompany dimaria godin falcao hummels reus maicon juliocesar
  thiagosilva cavani verratti juninho belanov simonsen albert masopust blokhin rossi ballack villa
  morientes deco pires hongmb keane suarez60
@@ -2108,7 +2108,7 @@ function newRun(seed,b=record(),classic=false,pick=League.defaultPick){
  seed=String(seed);
  const g={seed,rng:hash(seed),round:0,phase:'home',starters:[],bench:[],coach:{id:0,grade:0,examBonus:0},
   money:220,tickets:1,gem:7,shield:1,time:0,tactics:[],history:[],peak:0,star:0,goals:0,lost:0,tries:0,doubles:0,exams:0,promos:0,
-  log:[],selTarget:'starter',sel:0,mat:1,fodder:-1,guard:false,last:null,lastExam:null,opps:[],aces:[],rules:[],scouts:null,offer:[],m:null,rv:10,balanceRev:2};
+  log:[],selTarget:'starter',sel:0,mat:1,fodder:-1,guard:false,last:null,lastExam:null,opps:[],aces:[],rules:[],scouts:null,offer:[],m:null,rv:10,balanceRev:3};
  g.starters=STARTER_UIDS.map((u,i)=>inst(BY_UID[u],i===5?3:i,i?2:3));
  if(!classic)five(g);
  g.bench=BENCH_UIDS.map(u=>inst(BY_UID[u],CATALOG[BY_UID[u]].role,1));
@@ -5381,7 +5381,7 @@ function hydrateLegacySnap(x){
  if(!('mode' in g))g.mode=g.season?'league':'cup';
  if(!('fodder' in g))g.fodder=-1;
  g.rv=10;
- g.balanceRev=2;
+ g.balanceRev=3;
  engine.limitLegacyTime(g);
  if(g.season){
   g.season.diff??='normal';
@@ -5407,7 +5407,7 @@ function hydrateLegacySnap(x){
 function readLocal(raw){
  const x=JSON.parse(raw);
  if(x.v===1)return migrate(x);
- if(x.legacySnap===1||((x.v===3||x.v===4)&&x.g&&(x.g.rv!==10||x.g.balanceRev!==2||(x.g.season&&x.g.season.order&&x.g.season.order.length!==10))))return hydrateLegacySnap(x);
+ if(x.legacySnap===1||((x.v===3||x.v===4)&&x.g&&(x.g.rv!==10||x.g.balanceRev!==3||(x.g.season&&x.g.season.order&&x.g.season.order.length!==10))))return hydrateLegacySnap(x);
  try{
   const loaded=replay({...x,seed:x.g.seed});
   const expected=x.v<4&&!('mode' in x.g)?rv5Snapshot(loaded.g):loaded.g;
