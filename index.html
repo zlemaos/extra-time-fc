@@ -999,7 +999,7 @@ const roles=['FW','WG','MF','DF','GK'], roleNames=['공격수','윙어','미드�
 const stages=['32강','16강','8강','준결승','결승'];
 const lanes=['위쪽','중앙','아래쪽'], directions=['왼쪽','가운데','오른쪽'];
 const GRADES=['F','D','C','B','A','S','SS','SSS','LEGEND','GOAT'];
-const BALANCE_REV=7,GH_COST=300;
+const BALANCE_REV=8,GH_COST=300;
 const GRADE_CAP=[72,78,83,88,93,97,99,108,114,120];
 const EXAM_GATE=[3,4,5,6,7,8,9,10,12];
 const INHERIT_COST=40;
@@ -3745,7 +3745,9 @@ function matchOptions(g){
    emit('gambit',choose(3,power?['knuckle','bicycle']:style.maestro?['trivela','backheel']:style.finesse?['outside_curl','backheel','nutmeg']:[]),third);
    const tactical=(route,label,detail,actor,pass=false)=>{
     choice('tactic',label,detail,route,pass?'through_pass':'dribble_shot',actor,pass?third:s.lane,pass?6:0);
-    Object.assign(o.at(-1),{nonGoalWin:true,retry:false,rebound:false,footTag:''});
+    const t=Object.assign(o.at(-1),{nonGoalWin:true,retry:false,rebound:false,footTag:''});
+    // A square ball back to an unmarked teammate is the safe option; it should almost never be lost.
+    if(route==='tempo_reset'&&g.balanceRev>=8){t.chance=Math.max(t.chance,90);t.outlook=outlook(t.chance)}
    };
    if(!legacy&&hasThird&&!o.some(op=>op.who===back)){
     if(canContinue&&!isAerial&&!isDirectFk)tactical('tempo_reset',bNm+'에게 돌려주기','2선에서 다시 전개 · 집중력 상승',back,true);
@@ -4059,7 +4061,7 @@ function matchOptions(g){
    stop(gkSkill?'sweep':'block','키퍼가 뛰쳐나와 각 좁히기','sweep',gkSkill?16:2,gkSkill?4:null,{route:'sweep',detail:gNm+' · 슛 각을 지우며 전진 · 칩슛에 뚫리면 빈 골문'});
    stop('press','끝까지 따라붙어 슛 방해','press',0,null,{route:'recovery_press',detail:dNm+' · 발은 뻗지 않고 어깨를 붙임 · 닿으면 반칙'});
    if(canContinue){
-    stop('tactic','유니폼 잡아끌기','shirt_pull',58,null,{detail:cards.y[0].includes(slot)?'⚠️ 경고 보유 · 잡으면 퇴장! · 프리킥이나 PK 허용':'확실히 끊지만 프리킥이나 PK 허용 · 퇴장 위험 큼'});
+    stop('tactic','유니폼 잡아끌기','shirt_pull',58,null,{detail:cards.y[0].includes(slot)?'⚠️ 경고 보유 · 잡으면 퇴장! · 프리킥이나 PK 허용':'잡으면 확실히 끊지만 프리킥이나 PK 허용 · 퇴장 위험 큼'});
     Object.assign(o.at(-1),{nonGoalWin:true,counter:0});
    }
    stop('gambit','백태클 시도','slide',6,null,{risk:true,route:'back_tackle',detail:dNm+' · 뒤에서 공만 걷어내기 · 빗나가면 PK·레드카드',
@@ -4245,6 +4247,9 @@ function commentary(g,a){
    box?'명백한 득점 기회를 손으로 막았습니다. 페널티킥에 수적 열세까지 떠안았어요.':'골과 다름없는 기회를 반칙으로 끊었습니다. 실점은 막았지만 한 명이 빠집니다.'];
   return [cd?`${lead} ${cd.name}에게 옐로카드가 나옵니다.`:lead,'주심은 다른 수비가 따라붙고 있었다고 봤습니다. 퇴장은 면했어요.'];
  }
+ if(a.slipped)return [`${defender} 유니폼을 잡으려 손을 뻗지만 닿지 않습니다! ${shooter} `+
+   (a.goal?'그대로 골망을 흔듭니다!':a.save?`슛, ${keeper} 막아냅니다!`:a.post?'슛, 골대를 때립니다!':'슛, 빗나갑니다!'),
+  a.goal?'잡지도 못하고 실점했습니다. 반칙이 아니니 카드는 없어요.':'손이 닿지 않아 반칙은 면했고, 실점도 피했습니다.'];
  if(a.advantage){
   const cd=a.card,after=cd?` 주심은 어드밴티지를 준 뒤 ${cd.name}에게 ${cd.card==='red'?'두 번째 옐로카드, 레드카드':'옐로카드'}를 꺼냅니다.`:'';
   return [`${defender} 유니폼을 잡아끌지만 ${shooter} 뿌리칩니다! `+(a.goal?'그대로 골망을 흔듭니다!':a.save?`슛, ${keeper} 막아냅니다!`:a.post?'슛, 골대를 때립니다!':'슛, 빗나갑니다!')+after,
@@ -4694,10 +4699,13 @@ function resolve(g,b,idx){
     if(anim.finish==='chip')anim.target=anim.keeper=1;
    }
    if(duel&&op.route==='shirt_pull'){
-    // The grab failed to stop him: play goes on, and the caution follows at the next stoppage.
-    const booked=bookPlayer(g,b,0,op.who,false,'잡아끌기');
-    anim.shirtPull=anim.advantage=true;
-    if(booked){anim.card=booked;tags.push(booked.card==='red'?'🟥 경고 누적 퇴장':'🟨 옐로카드')}
+    anim.shirtPull=true;
+    if(g.balanceRev>=8)anim.slipped=true; // The hand never gets a grip: no foul, so no card either.
+    else{
+     const booked=bookPlayer(g,b,0,op.who,false,'잡아끌기');
+     anim.advantage=true;
+     if(booked){anim.card=booked;tags.push(booked.card==='red'?'🟥 경고 누적 퇴장':'🟨 옐로카드')}
+    }
    }
    if(gkRescue){
     const GK=ourUnit(g,4);
@@ -7983,9 +7991,10 @@ const pitch = (() => {
         mark.slide=ramp(diff,-.17,0)*(1-ramp(after,.45,.98));
         if(fouled){const hit=ramp(diff,-.11,.05);lead.slide=.83*hit;lead.tilt=-1.18*hit}
       }else if(pull){
-        const grip=a.advantage?sin(PI*part(run,.4,.92)):ramp(run,.5,.86);
-        mark.duel=.95*grip;mark.lean+=.18*grip;mark.grip=grip;
-        lead.lean-=.44*grip;lead.tilt=-.2*grip;
+        const grip=a.advantage||a.slipped?sin(PI*part(run,.4,.92)):ramp(run,.5,.86);
+        mark.duel=.95*grip;mark.lean+=.18*grip;
+        // A missed grab only reaches; the runner is not held back and no shirt is stretched.
+        if(!a.slipped){mark.grip=grip;lead.lean-=.44*grip;lead.tilt=-.2*grip}
       }else if(fouled){
         const trip=ramp(run,.8,1);
         mark.duel=.9*trip;mark.lean+=.45*trip;lead.slide=.83*trip;lead.tilt=-1.18*trip;
@@ -8614,6 +8623,8 @@ const fm2d = (function liveViewer() {
     const chain=minute===prevMin;
     let danger=attack?'결정적인 득점 기회!':'상대가 골문을 위협합니다!';
     let route=prevMin?[4,has6?5:0,1,0,runnerId,taker]:[3,1,runnerId,taker];
+    // A follow-up in the same attack is already in the final third: never rewind to the goalkeeper.
+    if(chain)route=[1,runnerId,taker];
     const cues=[];
     const cue=(i,e,text)=>{cues[i]={event:e,text}};
     if(foul){
