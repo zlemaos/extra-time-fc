@@ -436,6 +436,15 @@ footer b { color:var(--sub); letter-spacing:.04em }
 .choice.gambit { border-color:#9e6f35; background:linear-gradient(145deg,#2e2524,#1a1f31); box-shadow:inset 3px 0 var(--gold),inset 0 1px 0 #ffdb8a1a }
 .choice.gambit:hover:not(:disabled) { border-color:var(--gold) }
 .choice.gambit i { background:#59401f; color:var(--gold) }
+.choice-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px }
+.choice-tab { display:flex; align-items:center; justify-content:center; gap:6px; min-height:42px; padding:6px; border-radius:10px; border:1px solid #2c4362; background:#112036; color:var(--sub); font-size:14px; font-weight:750; white-space:nowrap }
+.choice-tab span { min-width:18px; border-radius:6px; background:#253c59; color:#bed4ed; font:760 11px/18px var(--digits) }
+.choice-tab[aria-selected="true"] { background:#133935; border-color:var(--mint); color:#eafff9 }
+.choice-tab[aria-selected="true"] span { background:var(--mint); color:#05221c }
+.choice-tab.risky { color:#f2cf84 }
+.choice-tab.risky[aria-selected="true"] { background:#392c20; border-color:var(--gold); color:#ffebad }
+.choice-tab.risky[aria-selected="true"] span { background:var(--gold); color:#241705 }
+.choice-list { display:flex; flex-direction:column; gap:inherit }
 .badge.risk { color:#ffdf8c; background:#4f3518; border:1px solid #8c632b }
 .buffbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:7px 14px; background:#091323; border-bottom:1px solid #22354f }
 .buffchip { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:760; background:#143834; color:var(--mint); border:1px solid #2c7a6c }
@@ -700,6 +709,8 @@ textarea { resize:vertical; font:13px/1.4 monospace; word-break:break-all }
   .controls .secondary svg { display:none }
   .choices { gap:8px }
   .choices.panel { padding:10px }
+  .choice-tabs { gap:4px }
+  .choice-tab { min-height:38px; padding:5px 2px; font-size:13px; gap:4px }
   .turn h2 { font-size:17px; margin:2px 0 }
   .turn .portrait { width:53px }
   .turn small,.turn p { font-size:12px }
@@ -1011,7 +1022,7 @@ const roles=['FW','WG','MF','DF','GK'], roleNames=['공격수','윙어','미드�
 const stages=['32강','16강','8강','준결승','결승'];
 const lanes=['위쪽','중앙','아래쪽'], directions=['왼쪽','가운데','오른쪽'];
 const GRADES=['F','D','C','B','A','S','SS','SSS','LEGEND','GOAT'];
-const BALANCE_REV=14,GH_COST=300;
+const BALANCE_REV=15,GH_COST=300;
 const GRADE_CAP=[72,78,83,88,93,97,99,108,114,120];
 const EXAM_GATE=[3,4,5,6,7,8,9,10,12];
 const INHERIT_COST=40;
@@ -3495,8 +3506,35 @@ function playType(attack,o){
  if(attack)return o.passer!=null&&o.passer!==o.who?'pass':'shot';
  return ['press','slide','double_team','recovery_press','sweep'].includes(o.motion)?'press':'block';
 }
+function decisionGroups(g,list){
+ const s=g.m.scene,main=[],support=[],risk=[];
+ for(const o of list){
+  if(o.risk||s.attack&&o.nonGoalWin&&o.route!=='tempo_reset')risk.push(o);
+  else if(s.attack){
+   const pass=o.kind==='pass'||o.kind==='link'||o.kind!=='shot'&&o.passer!=null&&o.passer!==o.who;
+   (pass?support:main).push(o);
+  }else if(main.length<2)main.push(o);
+  else support.push(o);
+ }
+ const pair=(pool,first=pool[0])=>{
+  if(pool.length<2)return pool;
+  const rest=pool.filter(o=>o!==first);
+  const alternative=rest.find(o=>o.skill!=null)||rest[(s.variant>>>8)%rest.length];
+  return [first,alternative];
+ };
+ const simple=s.situation==='high_press'?'square':s.situation==='overlap'?'overlap_pass':'';
+ const pass=s.attack&&(support.find(o=>o.route===simple)||support.find(o=>o.who===s.receiver));
+ const outlet=pass&&s.hasOutlet&&g.starters[pass.who].uid===g.m.plan?.mark&&
+  support.find(o=>o!==pass&&o.who===s.outlet);
+ return [
+  {id:s.attack?'shot':'defend',label:s.attack?'직접 슈팅':'수비',items:pair(main)},
+  {id:s.attack?'pass':'tactic',label:s.attack?'패스':'전술',items:outlet?[pass,outlet]:pair(support,pass||support[0])},
+  {id:'gambit',label:'도박수',items:pair(risk,risk.find(o=>o.risk))}
+ ].filter(group=>group.items.length);
+}
 function decisions(g,list){
  const s=g.m.scene;
+ if(g.balanceRev>=15&&!s.pk&&!s.inMatchPk)return decisionGroups(g,list).flatMap(group=>group.items);
  if(list.length<=3)return list;
  const v=s.variant>>>0,duel=isDuel(g,s);
  const pick=items=>items[(v>>>16)%items.length];
@@ -6573,7 +6611,7 @@ return {version:'rv10',League,ARCH_PROFILE,examCost,roles,roleNames,stages,lanes
  BANDS,CATALOG,COACHES,CLUBS,rules,tactics,skills,odds,EXAM_COST,EXAM_TICKET,MARKET_REFRESH_COST,MARKET_MAX_REFRESH,
  playerDef,coachDef,gradeName,maxGradeOf,maxCoachGrade,statsOf,card,coachCard,matchup,matchupInfo,lineupMatchups,opponentOf,sceneView,marketOf,sellValue,fodderCandidates,inheritCandidates,limitLegacyTime,EXTRA_MINUTES,
  BALANCE_REV,ROSTER_REV,EXTRA_SCENES,GH_COST,transferWindow,signingOdds,marketPrice,restoreOffers,upgradeOffers,swapRole,lobRoute,shotTarget,record,newRun,link,preview,draw,examPreview,options,charges,pkRate,penaltyInput,shootoutKickers,keeperMemory,ending,canDirect,flowOptions,DEADBALL_NEXT,directives,pkDone,relabel,act,migrateV1,addRosters,legacyEngine,scoutCeiling,isDuel,freeKickTakers,kickingFoot,oppositionPlan,tacticalRead,
- activeSlots,excludeDismissed,decisions};
+ activeSlots,excludeDismissed,decisions,decisionGroups};
 })();
 
 /* Portable ExtraTime FC backups. v2 codes replay the action trail; v1 codes and files replay
@@ -10966,12 +11004,15 @@ const SFX = (() => {
     shoulder_charge:'어깨로 밀어내기',cutback_cover:'뒤로 내주는 패스 막기',through_cover:'침투 패스 막기',
     wall_jump:'수비벽 점프',gk_position:'키퍼에게 맡기기',sweep:'키퍼가 나와서 차단'
   };
+  let choiceScene=null,choiceCat='';
   function choices() {
     if(g.m.scene.pk||g.m.scene.inMatchPk)return penaltyPanel(g.m.scene);
     const m = g.m, s = m.scene, actor = s.attack ? s.carrier : s.defender ?? 3;
     const who = g.starters[actor], all = FC.options(g);
-    const [context,read]=FC.reading(s),active=FC.decisions(g,all);
-    const strategy=FC.tacticalRead(g,active);
+    const [context,read]=FC.reading(s),groups=FC.decisionGroups(g,all);
+    const strategy=FC.tacticalRead(g,groups.flatMap(group=>group.items));
+    const active=(choiceScene===s&&groups.find(group=>group.id===choiceCat))||groups[0];
+    choiceScene=s;choiceCat=active.id;
     const fk=s.situation!=='free_direct'?'':s.attack?`<label class="fk-choice">키커 변경<select id="fkKicker" aria-label="프리킥 키커">${FC.freeKickTakers(g).map(({i,foot},index)=>{
       const p=g.starters[i];
       return `<option value="${i}" ${i===s.carrier?'selected':''}>${index===0?'추천 · ':''}${nameOf(p)} · ${FC.FOOT_LABEL[foot]}</option>`;
@@ -10981,19 +11022,23 @@ const SFX = (() => {
       <h2>${context}</h2><p>${role(who.slotRole)} ${nameOf(who)} ${level(who.lv)}${footPill(player(who))}</p></div></div>
       ${strategy?`<p class="opposition-read">${copy(strategy.label)}</p>`:`<p class="readplay ${s.attack?'':'defending'}">${copy(read)}</p>`}
       ${fk}
-      ${active.map((o,i) => {
+      <div class="choice-tabs" role="tablist" aria-label="플레이 분류">${groups.map(group=>
+        btn('choiceCat',`${group.label}<span aria-hidden="true">${group.items.length}</span>`,
+          `choice-tab${group.id==='gambit'?' risky':''}`,group.id,false,
+          `role="tab" aria-selected="${group===active}" aria-controls="choiceList"`)).join('')}</div>
+      <div id="choiceList" class="choice-list" role="tabpanel" aria-label="${active.label}">${active.items.map((o,i) => {
         const title=copy(o.route==='square'&&s.situation==='high_press'?'옆으로 내주기':actionNames[o.route]||o.label);
         const status=strategy?.target===o?'집중 견제':o.risk?'도박수':o.skill!=null?'전용 기술':o.joker?'교체 효과':
           !strategy&&o.open?'빈 공간':'';
         const tone=strategy?.target===o?'dis':o.risk?'risk':'adv';
-        const category=s.attack&&i<2?['직접 슛','패스 슛'][i]:'';
+        const category=active.id==='shot'?'직접 슛':active.id==='pass'&&!o.nonGoalWin?'패스 슛':'';
         const detail=s.attack&&strategy?.target===o&&o.who!==s.carrier?`${player(g.starters[o.who]).name} 마무리`:
           o.risk&&o.riskReward?.summary&&o.route!=='back_tackle'&&o.kind!=='dribble'?
           '성공하면 '+o.riskReward.summary:o.detail;
         const name=[category,title,status,copy(detail||'')].filter(Boolean).join(' · ');
         return btn('play',`<div class="row"><i>${i+1}</i><strong>${title}</strong>${status?`<b class="badge ${tone}">${status}</b>`:''}</div>
           ${detail?`<p>${copy(detail)}</p>`:''}`,`choice${o.risk?' gambit':''}`,all.indexOf(o),false,`aria-label="${name}"`);
-      }).join('')}`;
+      }).join('')}</div>`;
   }
   function cardAlert(cd) {
     if (!cd) return '';
@@ -11449,8 +11494,8 @@ const SFX = (() => {
       <p>선덜랜드 18라운드 미니리그 · 6라운드 12라운드 16라운드 뒤 리그컵 8강 4강 결승 · 리그 우승, 리그컵 우승, 유럽 대항전 우승을 모두 하면 트레블</p>
       <h3>작전판 · 도박수</h3><p>GK·DF·WG·MF·FW 한 명씩 · 남은 한 명은 자유 배치</p>
       <p>공중볼은 헤딩·펀칭 · 지상 돌파는 태클·압박</p>
-      <p>상황에 따라 세 가지 행동이 나옵니다. <b>도박수</b>는 성공하기 어렵지만 보상이 큽니다.</p>
-      <p>1~3 선택 · 스페이스로 넘기기</p>`);
+      <p>공격할 때는 직접 슈팅·패스·도박수, 수비할 때는 수비·전술·도박수 중에서 고릅니다.</p>
+      <p>탭마다 행동이 한두 개씩 나옵니다. 숫자 1·2로 선택하고 스페이스로 중계를 넘깁니다.</p>`);
   }
   function restart(seed,pick=L.rawPick({diff:g.season?.diff})) {
     state.v=4;
@@ -11533,6 +11578,10 @@ const SFX = (() => {
       case 'lens': opts.still = !opts.still; save(); render(); return;
       case 'pkZone': penalty.zone=v;penalty.aim=null;SFX.click();render();return;
       case 'pkStyle': penalty.style=v;SFX.click();render();return;
+      case 'choiceCat':
+        SFX.click();choiceCat=value;render();
+        $('.choice-tab[aria-selected="true"]').focus({preventScroll:true});
+        return;
       case 'pkLock': {
         const {zone,style}=penalty;
         if(style===3)return dispatch('play',6);
@@ -11662,6 +11711,10 @@ const SFX = (() => {
       const buttons = main.querySelectorAll('.choices button[data-do="play"]');
       const action = buttons[idx];
       if (action) { e.preventDefault(); action.click(); }
+    } else if (e.target.matches('.choice-tab') && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+      const tabs = [...main.querySelectorAll('.choice-tab')];
+      e.preventDefault();
+      tabs[(tabs.indexOf(e.target)+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length].click();
     } else if (g.phase === 'comment' && (e.key === ' ' || e.key === 'Enter') && !e.target.closest('button')) {
       e.preventDefault(); dispatch('next', '');
     }
