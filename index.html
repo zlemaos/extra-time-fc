@@ -993,17 +993,17 @@ dialog[data-sheet=seasonPicker] { width:min(670px,96vw) }
 <script>
 /* 추가시간 FC RV4 – deterministic cup simulation with a parody roster, physique matchups,
    promotion exams, coaches, a 10-man squad and portable saves. No DOM, clock or random API. */
-var FC = (function createFC(legacy){
+var FC = (function createFC(legacy,rosterRev){
 'use strict';
 const roles=['FW','WG','MF','DF','GK'], roleNames=['공격수','윙어','미드필더','수비수','골키퍼'];
 const stages=['32강','16강','8강','준결승','결승'];
 const lanes=['위쪽','중앙','아래쪽'], directions=['왼쪽','가운데','오른쪽'];
 const GRADES=['F','D','C','B','A','S','SS','SSS','LEGEND','GOAT'];
-const BALANCE_REV=9,GH_COST=300;
+const BALANCE_REV=10,GH_COST=300;
 const GRADE_CAP=[72,78,83,88,93,97,99,108,114,120];
 const EXAM_GATE=[3,4,5,6,7,8,9,10,12];
 const INHERIT_COST=40;
-const EXTRA_MINUTES=12, EXTRA_SCENES=legacy?4:6, ROSTER_REV=5;
+const EXTRA_MINUTES=12, EXTRA_SCENES=legacy?4:6, ROSTER_REV=rosterRev??6;
 const STAT_KEYS=['sta','men','pac','str','sho','pas','dri','def'];
 const STAT_NAMES=['지구력','정신력','주력','근력','슈팅','패스','드리블','수비'];
 const READINESS=['도전','유력','합격권','수석 돌파'];
@@ -1537,6 +1537,7 @@ if(legacy){
  rate(4,'alberto socrates law dalg keegan papin sammer breitner neeskens sq_marcusrashford');
  // Promote famous modern stars & newly added world-class players
  rate(6,'griezmann valverde sq_joshuakimmich kante');
+ if(ROSTER_REV>=6)rate(6,'ozil');
  rate(5,`saka foden palmer rice saliba bruno hakimi musiala wirtz kimmin donnarumma lautaro leao sadio dias ederson theo maignan
   dembele raphinha kvara vitinha isak rudiger nicow pogba
   sq_casemiro sq_raphaelvarane sq_martinodegaard sq_emilianomartinez sq_rodrigo sq_kylewalker
@@ -1757,9 +1758,10 @@ const MODERN={
  LIGUE1_STE:[['stassin','뤼카 스타생','poacher',32,2,184,78,'R',0,'short_crop']]
 };
 let rosterData;
-function legacyEngine(){
- const old=createFC(true);
+function legacyEngine(frozen=true){
+ const old=createFC(frozen,5);
  old.addRosters(rosterData);
+ if(!frozen)return old;
  // RV10 replay only: unchanged ID runs (high bit) or original height and packed foot/weight.
  const body=atob(`
 lyZmhTBsLluILWCCIlKRJBqUMZyCIxSLNGqLI1SCLlmHKVaEMKY1IicYgSwahzNkgiJYgy8jKBuEKWAtZIIqHYMxYoIyYDNoiB1UgRcPhiNV
@@ -2156,6 +2158,7 @@ function transferWindow(g){
   nextLabel:r<wStart?`${wStart+1}R 겨울 개장`:'다음 시즌 1R 여름 개장'};
 }
 function signingOdds(g,grade){
+ if(g.balanceRev>=10)return 100;
  const s=g.season;
  const bonus=s?(g.round&&League.rank(g)<=4?3:0)+(s.cup==='UCL'||s.archive?.at(-1)?.cup==='UCL'?4:0)
   +(s.archive?.at(-1)?.leagueWon||s.archive?.at(-1)?.leagueCupWon||s.archive?.at(-1)?.uefaWon?3:0):0;
@@ -2247,7 +2250,7 @@ function rivalCanSign(g,cid,item){
  return !team.some(p=>p.id===item.id)&&team.some(p=>!p.signing&&p.slotRole===CATALOG[item.id].role&&p.grade<=item.grade);
 }
 function withdrawBid(g,item){
- if(!item?.bidding)return false;
+ if(g.balanceRev>=10||!item?.bidding)return false;
  const rival=item.rivalBid;
  item.walked=true;item.bidding=false;
  item.grade=Math.max(item.grade,CATALOG[item.id].baseGrade);
@@ -2268,10 +2271,10 @@ function marketBuy(g,b,v){
  const d=CATALOG[item.id];
  if(!d||slot>4||(slot>=0&&slot>=g.bench.length))return false;
  const own=g.starters.concat(g.bench).find(p=>p.id===item.id);
- if(item.bidding){
+ if(g.balanceRev<10&&item.bidding){
   if(item.rivalBid!=null&&rnd(g,100)>=signingOdds(g,item.grade)+15)return withdrawBid(g,item);
   item.bidding=false;
- }else if(!legacy){
+ }else if(g.balanceRev<10&&!legacy){
   const odds=signingOdds(g,item.grade),roll=rnd(g,100);
   if(roll>=odds){
    const outcome=rnd(g,3);
@@ -2307,6 +2310,24 @@ function marketBuy(g,b,v){
  item.sold=true;g.guard=false;g.last=null;track(g,b);
  return true;
 }
+const discountedPrice=item=>Math.max(40,Math.round(item.basePrice*.75/5)*5);
+function restoreOffers(g){
+ for(const item of g.market?.listings||[]){
+  if(item.sold||item.hijacked)continue;
+  const missedDiscount=item.walked&&item.negotiated&&!item.counterOffer&&item.rivalBid==null;
+  if(!item.rejected&&!item.bidding&&!missedDiscount)continue;
+  if(item.bidding){
+   item.price=item.negotiated?discountedPrice(item):item.basePrice;
+   item.tag='영입 가능';
+  }
+  item.walked=false;
+  delete item.rejected;
+  delete item.bidding;
+  delete item.counterOffer;
+  delete item.rivalBid;
+  g.market.notice='이전에 협상이 끝난 선수도 표시된 가격에 다시 영입할 수 있습니다.';
+ }
+}
 function marketNegotiate(g,idx){
  const m=ensureMarket(g);
  if(!Number.isInteger(idx)||!m.listings[idx])return false;
@@ -2316,9 +2337,11 @@ function marketNegotiate(g,idx){
  const ok=rnd(nRng,100)<(item.isStar?45:58);
  item.negotiated=true;
  if(ok){
-  item.price=Math.max(40,Math.round(item.basePrice*.75/5)*5);
+  item.price=discountedPrice(item);
   item.tag='협상 성공 · 파격 할인';
-  m.notice=`할인 협상 성공 · ${item.price}만원에 영입을 제안할 수 있습니다.`;
+  m.notice=`할인 성공 · ${item.price}만원에 바로 영입할 수 있습니다.`;
+ }else if(g.balanceRev>=10){
+  m.notice=`할인 없이 원래 가격인 ${item.price}만원에 영입할 수 있습니다.`;
  }else{
   item.walked=true;
   m.notice='할인 협상이 결렬됐습니다. 지출 0원';
@@ -5963,7 +5986,7 @@ const League = (() => {
 return {version:'rv10',League,ARCH_PROFILE,examCost,roles,roleNames,stages,lanes,directions,formations,five,reading,GRADES,GRADE_CAP,EXAM_GATE,INHERIT_COST,STAT_KEYS,STAT_NAMES,FOOT_LABEL,CARRY_MEMBERS,READINESS,TEAM,LEAGUES,ARCHETYPES:ARCH,TRAITS:TRAIT_DESC,
  BANDS,CATALOG,COACHES,CLUBS,rules,tactics,skills,odds,EXAM_COST,EXAM_TICKET,MARKET_REFRESH_COST,MARKET_MAX_REFRESH,
  playerDef,coachDef,gradeName,maxGradeOf,maxCoachGrade,statsOf,card,coachCard,matchup,matchupInfo,lineupMatchups,opponentOf,sceneView,marketOf,sellValue,fodderCandidates,inheritCandidates,limitLegacyTime,EXTRA_MINUTES,
- BALANCE_REV,ROSTER_REV,EXTRA_SCENES,GH_COST,transferWindow,signingOdds,marketPrice,swapRole,lobRoute,shotTarget,record,newRun,link,preview,draw,examPreview,options,charges,pkRate,penaltyInput,ending,canDirect,flowOptions,DEADBALL_NEXT,directives,pkDone,relabel,act,migrateV1,addRosters,legacyEngine,scoutCeiling,isDuel};
+ BALANCE_REV,ROSTER_REV,EXTRA_SCENES,GH_COST,transferWindow,signingOdds,marketPrice,restoreOffers,swapRole,lobRoute,shotTarget,record,newRun,link,preview,draw,examPreview,options,charges,pkRate,penaltyInput,ending,canDirect,flowOptions,DEADBALL_NEXT,directives,pkDone,relabel,act,migrateV1,addRosters,legacyEngine,scoutCeiling,isDuel};
 })();
 
 /* Portable ExtraTime FC backups. v2 codes replay the action trail; v1 codes and files replay
@@ -6483,7 +6506,7 @@ function replay({v,rev,seed,origin,trail,b,opts,classic=0,balanceRev=0},rv9=fals
  if(v===4)check(origin===null&&classic===0);
  check(Number.isInteger(balanceRev)&&balanceRev>=0&&balanceRev<=engine.BALANCE_REV);
  const legacy=balanceRev<5&&!pass2;
- const rules=legacy?engine.legacyEngine():engine;
+ const rules=balanceRev<10?engine.legacyEngine(legacy):engine;
  const book=rules.record();
  const pick=v===4&&balanceRev<4?rules.League.rawPick({bringMask:0}):rules.League.defaultPick;
  const run=origin?migrate(origin):{b:book,g:rules.newRun(seed,book,v!==4,pick,balanceRev)};
@@ -6573,7 +6596,7 @@ function hydrateLegacySnap(x){
  check(x&&typeof x==='object'&&(x.v===3||x.v===4)&&Number.isSafeInteger(x.rev)&&x.rev>0);
  const g=x.g,b=x.b;
  check(g&&typeof g==='object'&&typeof g.seed==='string'&&g.seed.length>0&&g.seed.length<=24);
- const resetView=g.balanceRev!==engine.BALANCE_REV;
+ const resetView=(g.balanceRev??0)<9;
  check(Array.isArray(g.starters)&&(g.starters.length===5||g.starters.length===6)&&Array.isArray(g.bench));
  const reserves=g.bench.length-g.starters.filter(p=>p.emergency).length;
  check(reserves>=4&&reserves<=5);
@@ -6616,6 +6639,7 @@ function hydrateLegacySnap(x){
   check(d&&Number.isInteger(item.grade));
   item.grade=Math.max(item.grade,d.baseGrade);
  }
+ if((g.balanceRev??0)<10)engine.restoreOffers(g);
  g.rv=10;
  g.balanceRev=engine.BALANCE_REV;
  g.rosterRev=engine.ROSTER_REV;
@@ -10541,7 +10565,7 @@ const SFX = (() => {
   }
   function market() {
     const m = FC.marketOf(g), w=FC.transferWindow(g);
-    const canRef = w.open && !m.listings.some(p=>p.bidding) && m.refreshes < m.maxRefreshes && g.money >= m.refreshCost;
+    const canRef = w.open && m.refreshes < m.maxRefreshes && g.money >= m.refreshCost;
     const topBar = `<div class="window-state ${w.open?'mint':'gold'}">${w.name}${w.open?w.deadline?` · ${g.round===10?'겨울 ':''}데드라인 데이!`:w.remaining==null?'':` · 마감까지 ${w.remaining}R`:` · 다음 개장: ${w.nextLabel}`}</div>
       ${m.reach&&marketTab==='buy'?`<p class="box">${copy(m.reach)}</p>`:''}
       ${g.market.notice&&marketTab==='buy'?`<p role="status" class="box mint">${copy(g.market.notice)}</p>`:''}
@@ -10571,23 +10595,21 @@ const SFX = (() => {
     const cards = m.listings.map(item => {
       const p = item.player, off = item.sold || item.walked, canBuy = w.open && !off && g.money >= item.price;
       const canNeg = w.open && !off && !item.negotiated;
-      const rival=item.rivalBid!=null;
-      const odds=item.odds>=80?'높음':item.odds>=50?'보통':item.odds>=30?'낮음':'매우 낮음';
-      const tagCls = item.walked ? 'walked' : item.isStar ? 'star' : (item.isDeal || item.negotiated) ? 'deal' : '';
+      const discounted = item.negotiated && item.price < item.basePrice;
+      const tagCls = item.walked ? 'walked' : item.isStar ? 'star' : (item.isDeal || discounted) ? 'deal' : '';
       return `<article class="mkt-card${item.isStar ? ' star' : ''}${off ? ' sold' : ''}">
         <div class="mkt-head">${portrait(p)}<div class="grow">
           <span class="mkt-tag ${tagCls}">${item.hijacked?'하이재킹':item.walked ? '협상 결렬' : item.sold ? '영입 완료' : copy(item.tag)}</span>
-          ${off?'':`<small>${item.bidding?rival?copy(L.club(item.rivalBid).name)+'와 경쟁 중':'수락 시 계약 확정':'영입 가능성 '+odds}</small>`}
           <h3>${role(p.role)} ${copy(p.name)} ${grade(item.grade)} ${level(item.lv)}</h3>
           <small>${copy(p.club)} · ${p.age}세 · ${phys(p)} · 종합 <b>${p.ovr}</b></small>
         </div></div>
         ${pills(p)}<p class="trait">${effect(p)}</p>
         ${item.owned ? '<small class="mint">보유 중 · 영입하면 합성</small>' : !off ? benchSel(item.idx, p.role) : ''}
         <div class="mkt-meta"><span class="mkt-price">${item.price}만원</span>
-          ${item.negotiated && !item.walked ? `<small class="mint">정가 ${item.basePrice}만원</small>` : ''}</div>
+          ${discounted && !item.walked ? `<small class="mint">정가 ${item.basePrice}만원</small>` : ''}</div>
         <div class="mkt-actions">
-          ${btn('marketBuy', item.sold ? '영입 완료' : item.walked ? '영입 불가' : item.bidding?rival?'맞불 입찰':'인상가 수락':item.owned ? '합성 영입' : '영입 제안', canBuy ? 'cta primary' : 'secondary', item.idx * 10, !canBuy)}
-          ${item.bidding?btn('marketWithdraw',rival?'철수':'협상 포기','secondary',item.idx,!w.open):btn('marketNegotiate', item.negotiated ? (item.walked ? '결렬' : '할인됨') : '할인 협상', 'secondary', item.idx, !canNeg)}
+          ${btn('marketBuy', item.sold ? '영입 완료' : item.walked ? '영입 불가' : item.owned ? '합성 영입' : '바로 영입', canBuy ? 'cta primary' : 'secondary', item.idx * 10, !canBuy)}
+          ${btn('marketNegotiate', item.negotiated ? (discounted ? '할인 적용' : '정가 유지') : '할인 협상', 'secondary', item.idx, !canNeg)}
         </div>
       </article>`;
     }).join('');
@@ -10595,7 +10617,7 @@ const SFX = (() => {
       ${coachCard({ id: m.coach.id, grade: m.coach.grade }, '감독 매물')}
       ${btn('marketCoach', m.coach.sold ? '영입 완료' : `감독 영입 · ${m.coach.price}만원`, w.open && !m.coach.sold && g.money >= m.coach.price ? 'cta primary' : 'secondary', 0, !w.open || m.coach.sold || g.money < m.coach.price)}
     </div>` : '';
-    return `${topBar}<p>계약이 성사될 때만 이적료를 냅니다. 경기 시작까지 답하지 않으면 입찰에서 철수합니다.</p>
+    return `${topBar}<p>표시된 가격에 바로 영입합니다. 할인에 실패해도 원래 가격으로 살 수 있습니다.</p>
       <div class="mkt-grid">${cards}</div>${coachBox}`;
   }
   function scouts() {
@@ -10777,14 +10799,11 @@ const SFX = (() => {
     if (key.startsWith('market')) {
       render();
       show('market');
-      if (key === 'marketBuy'||key==='marketWithdraw') modal.scrollTop=0;
+      if (key === 'marketBuy') modal.scrollTop=0;
       else if (key === 'marketCoach') toast('새 감독을 영입했습니다!');
       else if (key === 'marketRefresh') toast('이적시장 매물을 새로고침했습니다.');
       else if (key === 'marketSell') toast('선수 매각 완료! 구단 자금이 들어왔습니다.');
-      else if (key === 'marketNegotiate') {
-        const it = FC.marketOf(g).listings[v];
-        toast(it?.walked ? '협상이 결렬되어 선수가 시장에서 철수했습니다.' : '협상 성공! 파격 할인이 적용됐습니다.');
-      }
+      else if (key === 'marketNegotiate') toast(g.market.notice);
       return;
     }
     if (key === 'sub' || key === 'swap') toast(`${nameOf(g.starters[Math.floor(v/10)])} 투입 완료`);
